@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;color:#111;background:#fff}
+.hd{background:#1f4e79;color:#fff;padding:56px 12px 12px}
+.tag{display:inline-block;background:#ffc72c;color:#1f4e79;font-weight:bold;font-size:13px;padding:3px 9px;border-radius:6px}
+h3{margin:14px 12px 4px;color:#a8321e;font-size:18px}
+.ins{padding:0 12px 8px;font-size:14px;color:#333;line-height:1.4}
+.fl{display:grid;grid-template-columns:1fr 84px;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid #eee;font-size:16px;font-weight:bold}
+.fl select{font-size:18px;font-weight:bold;padding:8px;border:2px solid #1f4e79;border-radius:8px;background:#fff;text-align:center}
+.fl select.mal{border-color:#d93025;background:#fde8e8}
+.bt{display:block;width:calc(100% - 24px);margin:14px 12px 0;padding:15px;background:#2e7d32;color:#fff;font-weight:bold;font-size:17px;border:0;border-radius:10px}
+.bt:disabled{opacity:.45}
+.nota{padding:8px 12px;font-size:12px;color:#555}
+#msg{margin:12px;font-weight:bold;font-size:15px;min-height:18px;white-space:pre-line}
+.err{color:#d93025}.ok{color:#1e8e3e}
+#carga{position:fixed;inset:0;background:rgba(255,255,255,.94);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold;color:#1f4e79;z-index:20}
+</style>
+</head>
+<body>
+<a href="index.html" style="position:absolute;top:calc(8px + env(safe-area-inset-top));left:10px;z-index:30;background:#fff;color:#1f4e79;border-radius:7px;padding:8px 12px;font-weight:bold;font-size:14px;text-decoration:none">← VOLVER</a>
+<div class="hd"><span class="tag" id="tag">Cargando…</span></div>
+<h3>🎲 SORTEO INICIAL DEL BARCO</h3>
+<div class="ins">Apunte el puesto de salida de cada uno, tal como salió en el sorteo.</div>
+<div id="lista"></div>
+<button class="bt" id="bG" style="display:none">GUARDAR SORTEO</button>
+<div class="nota" id="nota" style="display:none">Quien guarde el sorteo será el único que pueda meter los metrajes del barco.</div>
+<div id="msg"></div>
+<div id="carga">⏳ Cargando…</div>
+
+<script src="app.js"></script>
+<script>
+var CRED = null;
+var D = null;
+function $(i) { return document.getElementById(i); }
+function msg(t, c) { $('msg').className = c || ''; $('msg').textContent = t || ''; }
+function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+function revisar() {
+  var cuenta = {}, sel = document.querySelectorAll('#lista select'), ok = true;
+  [].forEach.call(sel, function (s) { if (s.value) cuenta[s.value] = (cuenta[s.value] || 0) + 1; });
+  [].forEach.call(sel, function (s) {
+    var mal = !s.value || cuenta[s.value] > 1;
+    s.classList.toggle('mal', !!s.value && cuenta[s.value] > 1);
+    if (mal) ok = false;
+  });
+  $('bG').disabled = !ok;
+  return ok;
+}
+
+function pintar() {
+  var n = D.mi.length, h = '';
+  D.mi.forEach(function (x) {
+    var op = '<option value="">–</option>';
+    for (var p = 1; p <= n; p++) op += '<option value="' + p + '">' + p + '</option>';
+    h += '<div class="fl"><span>' + esc(x.n) + (x.d === D.yo ? ' (tú)' : '') + '</span><select data-d="' + x.d + '">' + op + '</select></div>';
+  });
+  $('lista').innerHTML = h;
+  [].forEach.call(document.querySelectorAll('#lista select'), function (s) { s.onchange = revisar; });
+  $('bG').style.display = 'block'; $('nota').style.display = 'block';
+  revisar();
+}
+
+$('bG').onclick = function () {
+  if (!revisar()) { msg('Falta algún puesto o hay puestos repetidos.', 'err'); return; }
+  var puestos = {};
+  [].forEach.call(document.querySelectorAll('#lista select'), function (s) { puestos[s.getAttribute('data-d')] = Number(s.value); });
+  $('bG').disabled = true; $('bG').textContent = 'GUARDANDO…'; msg('');
+  google.script.run
+    .withSuccessHandler(function () {
+      $('bG').textContent = '✅ SORTEO GUARDADO';
+      [].forEach.call(document.querySelectorAll('#lista select'), function (s) { s.disabled = true; });
+      msg('Sorteo guardado. A sus compañeros les llega su puesto.\n\nYa puede cerrar esta pantalla y abrir la tabla para meter los metrajes.', 'ok');
+    })
+    .withFailureHandler(function (e) {
+      $('bG').disabled = false; $('bG').textContent = 'GUARDAR SORTEO';
+      msg(/network|failed to fetch|timeout/i.test(String(e && e.message)) ? '📶 Sin cobertura. Vuelva a pulsar GUARDAR cuando tenga cobertura.' : e.message, 'err');
+    })
+    .fonSorteoGuardar(CRED, puestos);
+};
+
+google.script.run
+  .withSuccessHandler(function (r) {
+    $('carga').style.display = 'none';
+    D = r;
+    $('tag').textContent = 'MANGA ' + r.m + ' · ' + r.s + (r.b ? ' - ' + String(r.b).toUpperCase() : '');
+    if (r.hecho) {
+      $('lista').innerHTML = r.hecho.map(function (x) { return '<div class="fl"><span>' + esc(x.n) + '</span><span style="text-align:center">' + x.p + '</span></div>'; }).join('');
+      msg('Este barco ya tiene sorteo, hecho por ' + r.por + '.', 'ok');
+      return;
+    }
+    pintar();
+  })
+  .withFailureHandler(function (e) { $('carga').style.display = 'none'; $('tag').textContent = 'AVISO'; msg(e.message, 'err'); })
+  .fonSorteoDatos(CRED);
+</script>
+</body>
+</html>

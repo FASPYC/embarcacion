@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;color:#111;background:#fff}
+.hd{background:#1f4e79;color:#fff;padding:56px 12px 12px}
+.tag{display:inline-block;background:#ffc72c;color:#1f4e79;font-weight:bold;font-size:13px;padding:3px 9px;border-radius:6px}
+.nm{margin-top:8px;font-size:16px;font-weight:bold}
+.ins{padding:12px;font-size:15px;color:#333;line-height:1.4}
+#foto{display:none}
+.cam{display:block;margin:0 12px;padding:28px 10px;border:3px dashed #1f4e79;border-radius:12px;text-align:center;color:#1f4e79;font-weight:bold;font-size:19px;background:#eaf1f8}
+#ver{display:none;width:calc(100% - 24px);margin:0 12px;border-radius:10px;border:1px solid #ccc}
+textarea{display:block;width:calc(100% - 24px);margin:12px;padding:10px;font-size:16px;border:2px solid #bbb;border-radius:8px;min-height:70px;font-family:Arial,sans-serif}
+.fila{display:flex;gap:8px;margin:0 12px}
+.bt{flex:1;padding:14px;border:0;border-radius:10px;font-weight:bold;font-size:16px}
+.rep{background:#fff;color:#1f4e79;border:2px solid #1f4e79}
+.env{background:#2e7d32;color:#fff}
+.bt:disabled{opacity:.45}
+#msg{margin:12px;font-weight:bold;font-size:15px;min-height:18px}
+.err{color:#d93025}.ok{color:#1e8e3e}
+#carga{position:fixed;inset:0;background:rgba(255,255,255,.94);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold;color:#1f4e79;z-index:20}
+</style>
+</head>
+<body>
+<a href="index.html" style="position:absolute;top:calc(8px + env(safe-area-inset-top));left:10px;z-index:30;background:#fff;color:#1f4e79;border-radius:7px;padding:8px 12px;font-weight:bold;font-size:14px;text-decoration:none">← VOLVER</a>
+<div class="hd">
+  <span class="tag" id="tag">Cargando…</span>
+  <div class="nm" id="nm"></div>
+</div>
+<div class="ins">Haga una foto de su plica en la que se lean bien los números y escriba debajo qué cambio o cambios solicita.</div>
+<input type="file" id="foto" accept="image/*" capture="environment">
+<label for="foto" class="cam" id="cam">📷 HACER FOTO DE LA PLICA</label>
+<img id="ver" alt="Foto de la plica">
+<textarea id="com" maxlength="400" placeholder="Cambio o cambios que solicita (obligatorio). Ej.: metraje 3, grupo 2: son 12, no 11"></textarea>
+<div class="fila">
+  <button class="bt rep" id="bRep" style="display:none">REPETIR FOTO</button>
+  <button class="bt env" id="bEnv" disabled>ENVIAR AL DIRECTOR</button>
+</div>
+<div id="msg"></div>
+<div id="carga">⏳ Cargando…</div>
+
+<script src="app.js"></script>
+<script>
+var CRED = null;
+var IMG = '';
+function $(i) { return document.getElementById(i); }
+function msg(t, c) { $('msg').className = c || ''; $('msg').textContent = t || ''; }
+
+// Foto reducida (lado mayor 1600 px) para que se envíe rápido aunque haya poca cobertura
+function preparar(file) {
+  var lector = new FileReader();
+  lector.onload = function () {
+    var im = new Image();
+    im.onload = function () {
+      var max = 1600, e = Math.min(1, max / Math.max(im.width, im.height));
+      var c = document.createElement('canvas');
+      c.width = Math.round(im.width * e); c.height = Math.round(im.height * e);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      IMG = c.toDataURL('image/jpeg', 0.8);
+      $('ver').src = IMG; $('ver').style.display = 'block';
+      $('cam').style.display = 'none'; $('bRep').style.display = 'block';
+      $('bEnv').disabled = false; msg('');
+    };
+    im.onerror = function () { msg('No se pudo leer la foto. Vuelva a intentarlo.', 'err'); };
+    im.src = lector.result;
+  };
+  lector.readAsDataURL(file);
+}
+$('foto').onchange = function () { if (this.files && this.files[0]) preparar(this.files[0]); this.value = ''; };
+$('bRep').onclick = function () { $('foto').click(); };
+$('bEnv').onclick = function () {
+  if (!IMG) { msg('Primero haga la foto.', 'err'); return; }
+  if (!$('com').value.trim()) { msg('Escriba qué cambio o cambios solicita.', 'err'); $('com').focus(); return; }
+  $('bEnv').disabled = true; $('bRep').disabled = true; $('bEnv').textContent = 'ENVIANDO…'; msg('');
+  google.script.run
+    .withSuccessHandler(function () {
+      $('bEnv').textContent = '✅ ENVIADA';
+      msg('Foto enviada al director. Si la acepta, le llegará un aviso para corregir. Ya puede cerrar esta pantalla.', 'ok');
+    })
+    .withFailureHandler(function (e) {
+      $('bEnv').disabled = false; $('bRep').disabled = false; $('bEnv').textContent = 'ENVIAR AL DIRECTOR';
+      msg(/network|failed to fetch|timeout/i.test(String(e && e.message)) ? '📶 Sin cobertura. Vuelva a pulsar ENVIAR cuando tenga cobertura.' : e.message, 'err');
+    })
+    .fonPlicaEnviar(CRED, { img: IMG, com: $('com').value });
+};
+
+google.script.run
+  .withSuccessHandler(function (r) {
+    $('carga').style.display = 'none';
+    $('tag').textContent = 'PLICA · MANGA ' + r.manga + ' · D' + r.d + (r.barco ? ' · ' + r.barco : '');
+    $('nm').textContent = r.nombre;
+  })
+  .withFailureHandler(function (e) {
+    $('carga').style.display = 'none'; $('tag').textContent = 'AVISO';
+    $('cam').style.display = 'none'; $('bEnv').style.display = 'none'; $('com').style.display = 'none';
+    msg(e.message, 'err');
+  })
+  .fonPlicaDatos(CRED);
+</script>
+</body>
+</html>

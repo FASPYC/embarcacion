@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;color:#111;background:#fff;padding-bottom:260px}
+.hd{background:#1f4e79;color:#fff;padding:56px 12px 12px}
+.tag{display:inline-block;background:#ffc72c;color:#1f4e79;font-weight:bold;font-size:13px;padding:3px 9px;border-radius:6px}
+select{width:100%;margin-top:9px;font-size:17px;font-weight:bold;padding:10px;border-radius:8px;border:0;color:#111;background:#fff}
+.mt{display:flex;gap:6px;padding:10px 12px;background:#eaf1f8}
+.mt button{flex:1;padding:10px 0;border:2px solid #1f4e79;border-radius:8px;font-weight:bold;color:#1f4e79;background:#fff;font-size:15px}
+.mt button.on{background:#1f4e79;color:#fff}
+.mt button.ok{border-color:#2e7d32;color:#2e7d32;background:#e8f5e9}
+table{width:100%;border-collapse:collapse}
+th{background:#333;color:#fff;font-size:13px;padding:7px 4px}
+td{border-bottom:1px solid #ddd;padding:6px;text-align:center}
+td.g{font-weight:bold;font-size:17px;width:62px;background:#f2f2f2;position:relative;color:#1f4e79;text-decoration:underline}
+td.g select{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;font-size:16px}
+.bus{display:block;width:calc(100% - 24px);margin:8px 12px 0;padding:9px;border:2px solid #1f4e79;border-radius:8px;background:#fff;color:#1f4e79;font-weight:bold;font-size:15px}
+.ov.arriba{align-items:flex-start;padding-top:70px}
+.rs{margin-top:8px;max-height:30vh;overflow:auto}
+.rs div{padding:7px 8px;border-radius:6px;margin-top:4px;font-weight:bold;font-size:16px;background:#e8f5e9;color:#1b5e20}
+.rs div.nv{background:#fde8e8;color:#c62828}
+input.n{width:100%;border:2px solid #bbb;border-radius:8px;font-size:22px;font-weight:bold;text-align:center;padding:7px 0;color:#111;background:#fff}
+input.n.v{border-color:#1f4e79;color:#1f4e79}
+input.n.d{background:#fde8e8}
+input.n:disabled{background:#e0e0e0;color:#999;border-color:#ccc}
+input.n.d:disabled{background:#f6dcdc}
+.tot{display:flex;justify-content:space-between;padding:11px 12px;background:#f7f7f7;font-size:15px;border-top:2px solid #333}
+.bt{display:block;width:calc(100% - 24px);margin:12px;padding:15px;background:#2e7d32;color:#fff;font-weight:bold;font-size:18px;border:0;border-radius:10px}
+.bt:disabled{opacity:.45}
+#msg{margin:6px 12px;font-weight:bold;font-size:14px;min-height:18px}
+.err{color:#d93025}.ok{color:#1e8e3e}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+.mo{background:#fff;border-radius:12px;padding:16px;width:100%;max-width:340px;font-size:15px;max-height:90vh;overflow:auto}
+.ob{display:block;width:100%;border:2px solid #1f4e79;border-radius:8px;padding:11px;margin-top:9px;font-weight:bold;color:#1f4e79;background:#fff;font-size:15px}
+.ob.sel{background:#1f4e79;color:#fff}
+.ob.verde{background:#2e7d32;border-color:#2e7d32;color:#fff}
+.ob.gris{border-color:#999;color:#555}
+pre{white-space:pre-wrap;font-family:Arial,sans-serif;font-size:14px;margin:8px 0 0}
+#carga{position:fixed;inset:0;background:rgba(255,255,255,.94);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold;color:#1f4e79;z-index:20}
+.cu{display:grid;grid-template-columns:1fr 1fr;row-gap:6px;column-gap:16px;font-size:20px;font-weight:bold;padding:10px 6px;border-top:1px solid #ddd;border-bottom:1px solid #ddd;margin-top:10px}
+.cu span{color:#c62828}
+.tt{display:flex;justify-content:space-between;margin:10px 0;font-weight:bold}
+#cola{display:none;margin:6px 12px;padding:8px;border-radius:8px;background:#fff3cd;color:#7a5a00;font-size:13px;font-weight:bold}
+.cab2{display:grid;grid-template-columns:1fr 1fr;background:#333;color:#fff;font-size:13px;font-weight:bold;text-align:center;padding:7px 0}
+.pg{display:grid;grid-template-columns:52px 1fr 58px 1fr;gap:8px 6px;align-items:center;padding:10px 8px}
+.pg .gl{color:#c62828;font-size:19px;font-weight:bold;position:relative}
+.pg .gl u{text-decoration:underline}
+.pg .gr{text-align:right}
+.pg .gl select{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;font-size:16px}
+#bSor{display:none;width:calc(100% - 24px);margin:8px 12px 0;padding:11px;border:0;border-radius:8px;background:#a8321e;color:#fff;font-weight:bold;font-size:16px}
+.fpt{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:8px;font-size:14px}
+.fpt th,.fpt td{text-align:center;padding:5px 2px;border-bottom:1px solid #ddd}
+.fpt th{background:#333;color:#fff;font-size:12px}
+.fpt .cp{width:40px}.fpt .cc{width:34px}.fpt td.nm{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.tec .hd,body.tec #mt,body.tec #bBus,body.tec #bSor,body.tec #msg,body.tec #cola{display:none!important}
+#barTec{display:none;position:sticky;top:0;z-index:5;background:#1f4e79;color:#fff;font-weight:bold;padding:8px 10px}
+body.tec #barTec{display:block}
+#barTec .f{display:flex;justify-content:space-between;align-items:center}
+#barTec .v{background:#fff;color:#1f4e79;border:0;border-radius:7px;padding:7px 12px;font-weight:bold;font-size:14px}
+#barTec .m{background:#ffc72c;color:#1f4e79;border-radius:5px;padding:4px 8px;font-size:14px}
+#barTec .n{font-size:14px;margin-top:7px}
+body.tec .pg{padding:6px 8px;gap:5px 6px}
+body.tec .pg input.n{font-size:19px;padding:4px 0}
+</style>
+</head>
+<body>
+<a href="index.html" style="position:absolute;top:calc(8px + env(safe-area-inset-top));left:10px;z-index:30;background:#fff;color:#1f4e79;border-radius:7px;padding:8px 12px;font-weight:bold;font-size:14px;text-decoration:none">← VOLVER</a>
+<div id="barTec"></div>
+<div class="hd">
+  <span class="tag" id="tag">Cargando…</span>
+  <select id="emb" style="display:none"></select>
+  <select id="dep"></select>
+</div>
+<div class="mt" id="mt"></div>
+<button id="bSor">🎲 SORTEO DE PUESTOS DEL BARCO</button>
+<button class="bus" id="bBus">🔍 BUSCAR ESPECIE</button>
+<div class="cab2"><div>18 a 35 cm</div><div>Más de 35</div></div>
+<div class="pg" id="tb"></div>
+<div class="tot"><span>Capturas: <b id="tc">0</b></span><span>Puntos: <b id="tp">0</b></span></div>
+<div id="cola"></div>
+<button class="bt" id="env" disabled>ENVIAR</button>
+<div id="msg"></div>
+
+<div id="carga">⏳ Cargando tabla…</div>
+<div class="ov" id="ov"><div class="mo" id="mo"></div></div>
+
+<script src="app.js"></script>
+<script>
+var CRED = null;
+var D = null, met = 0, guardando = false, ED = false;
+var $ = function (id) { return document.getElementById(id); };
+function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function msg(t, c) { $('msg').className = c || ''; $('msg').textContent = t || ''; }
+function modal(html) { $('mo').innerHTML = html; $('ov').style.display = 'flex'; }
+function cerrar() { $('ov').style.display = 'none'; $('ov').classList.remove('arriba'); }
+function dorsal() { return Number($('dep').value); }
+function persona(d) { return D.comp.filter(function (x) { return x.d === d; })[0] || {}; }
+function hechos(d) { return D.enviados[d] || []; }
+function finalizado(d) { return false; }
+
+// ---------- Cola sin cobertura ----------
+function leerCola() { try { return JSON.parse(localStorage.getItem('fonCola') || '[]'); } catch (e) { return []; } }
+function guardarCola(c) { try { localStorage.setItem('fonCola', JSON.stringify(c)); } catch (e) {} pintarCola(); }
+function pintarCola() {
+  var c = leerCola();
+  $('cola').style.display = c.length ? 'block' : 'none';
+  $('cola').textContent = '📶 Sin cobertura: ' + c.length + (c.length === 1 ? ' envío pendiente' : ' envíos pendientes') + '. Se enviará solo al volver la cobertura.';
+}
+function esRed(e) { return /network|failed to fetch|red|conexi|timeout|load/i.test(String(e && e.message || e)); }
+function vaciarCola() {
+  if (ED || !D) return;
+  var c = leerCola();
+  if (!c.length || guardando) return;
+  var o = c[0]; o.cola = true;
+  google.script.run
+    .withSuccessHandler(function (r) {
+      guardarCola(leerCola().filter(function (x) { return x.codigo !== o.codigo; }));
+      if (r && r.enviados) { D.enviados[o.dorsal] = r.enviados; pintarTodo(); }
+      vaciarCola();
+    })
+    .withFailureHandler(function (e) {
+      if (!esRed(e)) { guardarCola(leerCola().filter(function (x) { return x.codigo !== o.codigo; })); msg('⚠️ Dorsal ' + o.dorsal + ': ' + e.message, 'err'); appRechazo(o, e.message); }
+    })
+    .fonGuardar(CRED, o);
+}
+setInterval(vaciarCola, 15000);
+window.addEventListener('online', vaciarCola);
+
+// ---------- Pantalla ----------
+// Nombre en el desplegable: "1 - José Pérez Gómez"
+function etiqueta(x) {
+  var n = String(x.n || '');
+  return /^\d+\s*-/.test(n) ? n.replace(/^(\d+)\s*-\s*/, '$1 - ') : x.d + ' - ' + n;
+}
+function barcos() {
+  var v = [];
+  D.comp.forEach(function (x) { if (v.indexOf(x.s) < 0) v.push(x.s); });
+  return v.sort();
+}
+function pintarSelect() {
+  var s = $('dep'), antes = Number(s.value) || 0, lista = D.comp;
+  // Director: primero elige la embarcación y luego salen solo sus deportistas
+  if (D.admin && !ED) {
+    var e = $('emb');
+    if (!e.options.length) {
+      barcos().forEach(function (b) {
+        var p = D.comp.filter(function (x) { return x.s === b; })[0];
+        e.add(new Option('🚤 ' + b + (p && p.b ? ' - ' + p.b : ''), b));
+      });
+      var mio = D.yo ? persona(D.yo).s : '';
+      e.value = mio || (e.options[0] && e.options[0].value);
+    }
+    e.style.display = 'block';
+    lista = D.comp.filter(function (x) { return x.s === e.value; });
+  }
+  s.innerHTML = '';
+  lista.forEach(function (x) {
+    var ok = ED ? '' : finalizado(x.d) ? ' 🏁' : hechos(x.d).indexOf(met) >= 0 ? ' ✓' : '';
+    s.add(new Option(etiqueta(x) + (x.d === D.yo ? ' (tú)' : '') + ok, x.d));
+  });
+  var esta = function (d) { return lista.some(function (x) { return x.d === d; }); };
+  s.value = esta(antes) ? antes : (esta(D.yo) ? D.yo : (lista[0] && lista[0].d));
+}
+function pintarTag() {
+  var p = persona(dorsal());
+  $('tag').textContent = (ED ? '✏️ EDITAR · ' : '') + 'MANGA ' + D.manga + ' · Embarcación ' + (p.s || '') + (p.b ? ' · ' + p.b : '');
+}
+function primerLibre(d) {
+  var h = hechos(d);
+  if (ED) return 0;
+  if (finalizado(d)) return 0;
+  if (h.indexOf(D.nMetr) >= 0) return 0;
+  for (var m = 1; m <= D.nMetr; m++) if (h.indexOf(m) < 0) return m;
+  return 0;
+}
+function pintarMetrajes() {
+  var d = dorsal(), h = hechos(d), cerrado = h.indexOf(D.nMetr) >= 0, fin = !ED && finalizado(d), html = '';
+  for (var m = 1; m <= D.nMetr; m++) {
+    var ok = h.indexOf(m) >= 0;
+    var bloq = ED ? !ok : (fin || ok || (cerrado && m < D.nMetr));
+    html += '<button data-m="' + m + '" class="' + (ok ? 'ok' : '') + (m === met ? ' on' : '') + '"' + (bloq ? ' disabled' : '') + '>' + m + (ok ? ' ✓' : '') + '</button>';
+  }
+  $('mt').innerHTML = html;
+  $('env').disabled = !met || guardando;
+  if (ED) $('env').textContent = met ? 'GUARDAR CORRECCIÓN METRAJE ' + met : 'ELIJA EL METRAJE A CORREGIR';
+  else $('env').textContent = fin ? 'MANGA FINALIZADA 🏁' : met ? 'ENVIAR METRAJE ' + met : (cerrado ? 'MANGA COMPLETA' : 'ENVIAR');
+}
+// Tabla: G1 … G5 a la izquierda (18-35) y G1+ … G5+ a la derecha (más de 35)
+function pintarTabla() {
+  var h = '';
+  for (var i = 0; i < 5; i++) {
+    h += '<div class="gl"><u>G' + (i + 1) + '▾</u>' + selEspecies(i + 1) + '</div>' +
+      '<input class="n" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="999" value="0" data-i="' + (i * 2) + '">' +
+      '<div class="gl gr">G' + (i + 1) + '+</div>' +
+      '<input class="n d" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="999" value="0" data-i="' + (i * 2 + 1) + '">';
+  }
+  $('tb').innerHTML = h;
+  document.querySelectorAll('#tb input.n').forEach(function (el) {
+    // Al tocar: si tiene 0 se vacía para escribir; si se deja vacío, vuelve a 0
+    el.addEventListener('focus', function () {
+      if (el.value === '0') el.value = ''; else el.select();
+      setTimeout(function () { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 300);
+    });
+    el.addEventListener('blur', function () { if (el.value === '') { el.value = '0'; sumar(); } });
+    el.addEventListener('input', sumar);
+  });
+  sumar();
+}
+function capturas() {
+  var c = [];
+  document.querySelectorAll('#tb input.n').forEach(function (el) { c[Number(el.dataset.i)] = Math.max(0, Math.min(999, parseInt(el.value, 10) || 0)); });
+  return c;
+}
+function sumar() {
+  var c = capturas(), n = 0, p = 0;
+  c.forEach(function (v, i) { n += v; p += v * (D.puntos[i] || 0); });
+  document.querySelectorAll('#tb input.n').forEach(function (el) {
+    el.classList.toggle('v', (parseInt(el.value, 10) || 0) > 0);
+    el.disabled = !met;
+  });
+  $('tc').textContent = n; $('tp').textContent = p;
+}
+function pintarTodo() { pintarSelect(); pintarTag(); pintarMetrajes(); verBoton(); }
+
+// Resumen como el papel: grupos en rojo, normales a la izquierda y +35 a la derecha
+function cuadro(c) {
+  var h = '<div class="cu">';
+  for (var g = 0; g < 5; g++) h += '<div><span>G' + (g + 1) + '</span>&nbsp;&nbsp;' + (c[g * 2] || 0) + '</div><div><span>G' + (g + 1) + '+</span>&nbsp;&nbsp;' + (c[g * 2 + 1] || 0) + '</div>';
+  return h + '</div>';
+}
+function totales(c) {
+  var n = 0, p = 0;
+  c.forEach(function (v, i) { n += v || 0; p += (v || 0) * (D.puntos[i] || 0); });
+  return { n: n, p: p };
+}
+
+// ---------- Especies (solo consulta) ----------
+function especiesDe(g) {
+  return (D.esp || []).filter(function (e) { return String(e[1]) === String(g); })
+    .map(function (e) { return e[0]; }).sort(function (a, b) { return a.localeCompare(b, 'es'); });
+}
+function selEspecies(g) {
+  var l = especiesDe(g);
+  var h = '<select onchange="this.selectedIndex=0"><option>Especies del G' + g + '</option>';
+  l.forEach(function (n) { h += '<option>' + esc(n) + '</option>'; });
+  return h + '</select>';
+}
+function sinTilde(t) { return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function buscarEspecie() {
+  var q = sinTilde($('qEsp').value.trim()), h = '';
+  if (q.length >= 2) {
+    var l = (D.esp || []).filter(function (e) { return sinTilde(e[0]).indexOf(q) >= 0; })
+      .sort(function (a, b) { return a[0].localeCompare(b[0], 'es'); }).slice(0, 15);
+    l.forEach(function (e) {
+      var nv = !/^[1-5]$/.test(String(e[1]).trim());
+      h += '<div class="' + (nv ? 'nv' : '') + '">' + esc(e[0]) + ' → ' + (nv ? 'NO VÁLIDA' : 'G' + e[1]) + '</div>';
+    });
+    if (!l.length) h = '<div class="nv">No está en la lista</div>';
+  }
+  $('rEsp').innerHTML = h;
+}
+$('bBus').addEventListener('click', function () {
+  if (!D) return;
+  modal('<b>🔍 BUSCAR ESPECIE</b><input class="n" id="qEsp" type="text" autocomplete="off" placeholder="Escriba la especie" style="margin-top:8px;font-size:18px">' +
+    '<div class="rs" id="rEsp"></div><button class="ob gris" onclick="cerrar()">CERRAR</button>');
+  $('ov').classList.add('arriba');
+  $('qEsp').addEventListener('input', buscarEspecie);
+  setTimeout(function () { $('qEsp').focus(); }, 100);
+});
+
+// Aviso del último metraje sin metrajes anteriores
+function avisoUltimo() {
+  var d = dorsal(), h = hechos(d);
+  if (met === D.nMetr && !h.some(function (m) { return m < D.nMetr; })) {
+    modal('<b>⚠️ Metraje ' + D.nMetr + '</b><p>No ha realizado ningún metraje.<br>Introduzca en este metraje los <b>TOTALES</b> de la manga.</p><button class="ob verde" onclick="cerrar()">ENTENDIDO</button>');
+  }
+}
+
+$('emb').addEventListener('change', function () {
+  $('dep').innerHTML = '';
+  pintarSelect(); met = primerLibre(dorsal()); pintarTodo(); pintarTabla(); avisoUltimo(); msg('');
+});
+$('dep').addEventListener('change', function () { met = primerLibre(dorsal()); pintarTodo(); pintarTabla(); avisoUltimo(); msg(''); });
+$('mt').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button'); if (!b || b.disabled) return;
+  met = Number(b.dataset.m); pintarTodo();
+  if (ED) cargarValores(); else avisoUltimo();
+});
+
+// Modo EDITAR: pone en la tabla lo que se envió en ese metraje
+function cargarValores() {
+  var v = (D.valores && D.valores[met]) || [];
+  document.querySelectorAll('#tb input.n').forEach(function (el) { el.value = v[Number(el.dataset.i)] || 0; });
+  sumar();
+}
+
+// ---------- Enviar ----------
+var reg = 'PROPIO';
+$('env').addEventListener('click', function () {
+  cerrarTeclado();
+  if (!met || guardando) return;
+  if (ED) { pedirCorreccion(); return; }
+  var p = persona(dorsal());
+  reg = 'PROPIO';
+  var c = capturas(), t = totales(c);
+  modal('<b>MANGA ' + D.manga + ' · METRAJE ' + met + '</b><div style="color:#555;font-size:14px">' + esc(etiqueta(p)) + '</div>' +
+    cuadro(c) +
+    '<div class="tt"><span>Capturas: ' + t.n + '</span><span>Puntos: ' + t.p + '</span></div>' +
+    '<div style="font-weight:bold;text-align:center;margin:8px 0">¿Está de acuerdo con estas capturas?</div>' +
+    '<div style="font-size:13px;color:#555">Registro realizado por:</div>' +
+    '<button class="ob sel" id="bPro">' + esc(etiqueta(p)) + '</button>' +
+    '<button class="ob" id="bOtro">Otro deportista</button>' +
+    '<div id="zOtro" style="display:none;margin-top:10px">Escriba su dorsal:<input class="n" id="otro" type="number" inputmode="numeric" pattern="[0-9]*" style="margin-top:4px"></div>' +
+    '<button class="ob verde" id="bConf">SÍ, ENVIAR</button><button class="ob gris" onclick="cerrar()">NO, CORREGIR</button>' +
+    '<div id="mErr" class="err" style="margin-top:8px;font-weight:bold"></div>');
+  $('bPro').onclick = function () { reg = 'PROPIO'; $('bPro').classList.add('sel'); $('bOtro').classList.remove('sel'); $('zOtro').style.display = 'none'; };
+  $('bOtro').onclick = function () { reg = 'OTRO'; $('bOtro').classList.add('sel'); $('bPro').classList.remove('sel'); $('zOtro').style.display = 'block'; $('otro').focus(); };
+  $('bConf').onclick = confirmar;
+});
+
+function confirmar() {
+  var d = dorsal(), otro = reg === 'OTRO' ? Number($('otro').value) : 0;
+  if (reg === 'OTRO') {
+    if (!otro) { $('mErr').textContent = 'Escriba el dorsal de quien registra.'; return; }
+    if (otro === d) { $('mErr').textContent = 'Si lo registra el propio deportista, elija su nombre.'; return; }
+    if (!D.admin && !D.comp.some(function (x) { return x.d === otro; })) { $('mErr').textContent = 'El dorsal ' + otro + ' no está en esta embarcación.'; return; }
+  }
+  var o = { manga: D.manga, dorsal: d, metraje: met, cap: capturas(), registro: reg, otro: otro,
+            codigo: d + '-' + met + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) };
+  guardando = true; $('env').disabled = true; $('bConf').disabled = true; $('bConf').textContent = 'GUARDANDO…';
+  google.script.run
+    .withSuccessHandler(function (r) {
+      guardando = false;
+      D.enviados[d] = r.enviados || D.enviados[d];
+      var mm = o.metraje, ac = (String(r.resumen || '').match(/acumulados:\s*(\d+)/i) || [])[1], t = totales(o.cap);
+      met = primerLibre(d);
+      pintarTodo(); pintarTabla();
+      modal('<b style="color:#2e7d32">✅ Guardado</b><div style="font-weight:bold;margin-top:8px">MANGA ' + D.manga + ' · METRAJE ' + mm + '</div><div style="color:#555;font-size:14px">' + esc(etiqueta(persona(d))) + '</div>' +
+        cuadro(o.cap) +
+        '<div class="tt"><span>Capturas: ' + t.n + '</span><span>Puntos: ' + t.p + '</span></div>' +
+        (ac ? '<div style="font-weight:bold">Puntos acumulados de la manga: ' + ac + '</div>' : '') +
+        '<button class="ob verde" onclick="cerrar()">ACEPTAR</button>');
+      msg('');
+    })
+    .withFailureHandler(function (e) {
+      guardando = false;
+      if (esRed(e)) {
+        var c = leerCola(); c.push(o); guardarCola(c);
+        (D.enviados[d] = D.enviados[d] || []).push(met);
+        met = primerLibre(d); pintarTodo(); pintarTabla();
+        modal('<b>📶 Sin cobertura</b><p>El metraje se ha guardado en el móvil y se enviará solo en cuanto haya cobertura.</p><button class="ob verde" onclick="cerrar()">ACEPTAR</button>');
+      } else {
+        $('bConf').disabled = false; $('bConf').textContent = 'SÍ, ENVIAR';
+        $('mErr').textContent = e.message;
+        pintarMetrajes();
+      }
+    })
+    .fonGuardar(CRED, o);
+}
+
+// ---------- Modo EDITAR: guardar corrección ----------
+function pedirCorreccion() {
+  var antes = (D.valores && D.valores[met]) || [], a = 0, ap = 0;
+  antes.forEach(function (v, i) { a += Number(v) || 0; ap += (Number(v) || 0) * (D.puntos[i] || 0); });
+  modal('<b>✏️ Corregir metraje ' + met + '</b>' +
+    '<p>Antes: ' + a + ' capturas · ' + ap + ' puntos<br>Ahora: <b>' + $('tc').textContent + ' capturas · ' + $('tp').textContent + ' puntos</b></p>' +
+    '<p style="font-size:13px;color:#555">Al director le llegará la corrección.</p>' +
+    '<button class="ob verde" id="bConf">GUARDAR CORRECCIÓN</button><button class="ob gris" onclick="cerrar()">VOLVER</button>' +
+    '<div id="mErr" class="err" style="margin-top:8px;font-weight:bold"></div>');
+  $('bConf').onclick = function () {
+    var d = dorsal(), m = met;
+    guardando = true; $('env').disabled = true; $('bConf').disabled = true; $('bConf').textContent = 'GUARDANDO…';
+    google.script.run
+      .withSuccessHandler(function (r) {
+        guardando = false;
+        if (r.valores) D.valores = r.valores;
+        pintarTodo(); cargarValores();
+        modal('<b style="color:#2e7d32">✅ Corrección guardada</b><pre>' + esc(r.resumen) + '</pre><button class="ob verde" onclick="cerrar()">ACEPTAR</button>');
+      })
+      .withFailureHandler(function (e) {
+        guardando = false;
+        $('bConf').disabled = false; $('bConf').textContent = 'GUARDAR CORRECCIÓN';
+        $('mErr').textContent = esRed(e) ? '📶 Sin cobertura. Vuelva a intentarlo cuando tenga cobertura.' : e.message;
+        pintarMetrajes();
+      })
+      .fonGuardarEd(CRED, { dorsal: d, metraje: m, cap: capturas(), antes: D.valores[m] });
+  };
+}
+
+// ---------- SORTEO DE PUESTOS DEL BARCO ----------
+// El botón solo aparece si la hoja confirma que ese barco NO tiene sorteo en esta manga.
+// Mientras se consulta, queda oculto. Tras sortear, desaparece hasta la siguiente manga.
+var HECHO = {};
+function claveSorteo() { var p = persona(dorsal()); return D.manga + '|' + (p.s || ''); }
+function verBoton() {
+  var b = $('bSor');
+  if (!D || ED || !D.comp || !D.comp.length) { b.style.display = 'none'; return; }
+  var d = dorsal(), k = claveSorteo();
+  if (HECHO[k] === undefined) {
+    HECHO[k] = 'ESPERA';
+    google.script.run
+      .withSuccessHandler(function (r) { HECHO[k] = (r && r.lista && r.lista.length) ? 'SI' : 'NO'; verBoton(); })
+      .withFailureHandler(function () { delete HECHO[k]; })
+      .fonPuestosVer(CRED, d);
+  }
+  b.style.display = (HECHO[k] === 'NO' && !finalizado(d)) ? 'block' : 'none';
+}
+function tablaPuestos(r) {
+  var h = '<table class="fpt"><tr><th class="cp">Pto.</th><th>Deportista</th><th class="cc">C1</th><th class="cc">C2</th><th class="cc">C3</th><th class="cc">C4</th></tr>';
+  r.lista.forEach(function (x) {
+    h += '<tr><td class="cp"><b style="color:#a8321e">' + x.p + '</b></td><td class="nm">' + esc(x.n) + '</td>' +
+         x.r.map(function (v) { return '<td class="cc"><b>' + v + '</b></td>'; }).join('') + '</tr>';
+  });
+  return h + '</table>';
+}
+$('bSor').addEventListener('click', function () {
+  var d = dorsal(), p = persona(d);
+  modal('<b>🎲 SORTEO DE PUESTOS</b><p>Embarcación ' + esc(p.s || '') + (p.b ? ' - ' + esc(p.b) : '') + ' · Manga ' + D.manga + '</p>' +
+    '<p>Se hace <b>una sola vez</b> para todo el barco. ¿Hacerlo ahora?</p>' +
+    '<button class="ob verde" id="bSi">SÍ, SORTEAR</button><button class="ob gris" onclick="cerrar()">NO</button><div id="mErr" class="err" style="margin-top:8px;font-weight:bold"></div>');
+  $('bSi').onclick = function () {
+    $('bSi').disabled = true; $('bSi').textContent = 'SORTEANDO…';
+    google.script.run.withSuccessHandler(function (r) {
+      HECHO[claveSorteo()] = 'SI'; verBoton();
+      modal('<b style="color:#2e7d32">' + (r.nuevo ? '✅ Sorteo realizado' : 'ℹ️ Este barco ya tenía el sorteo hecho') + '</b>' +
+        '<div style="font-size:13px;color:#555">' + esc(r.s) + (r.b ? ' - ' + esc(r.b) : '') + ' · Manga ' + r.m +
+        (r.lista[0] ? ' · por ' + esc(r.lista[0].por) + ' · ' + esc(r.lista[0].t) : '') + '</div>' + tablaPuestos(r) +
+        '<button class="ob verde" onclick="cerrar()">ACEPTAR</button>');
+    }).withFailureHandler(function (e) {
+      $('bSi').disabled = false; $('bSi').textContent = 'SÍ, SORTEAR'; $('mErr').textContent = e.message;
+    }).fonPuestosSortear(CRED, d);
+  };
+});
+
+// ---------- MODO TECLADO: arriba VOLVER y el nombre completo, debajo ENVIAR ----------
+function cerrarTeclado() {
+  var a = document.activeElement;
+  if (a && a.blur) a.blur();
+  document.body.classList.remove('tec');
+}
+function barraTeclado() {
+  try {
+    var p = persona(dorsal());
+    var mt = met === D.nMetr ? 'Metraje final' : 'Metraje ' + met;
+    $('barTec').innerHTML = '<div class="f"><button class="v" id="bVolver">← VOLVER</button><span class="m">' + mt + '</span></div>' +
+      '<div class="n">M' + D.manga + ' · ' + esc(p.s || '') + ' · ' + esc(etiqueta(p)) + '</div>';
+    $('bVolver').onclick = cerrarTeclado;
+  } catch (e) {}
+}
+function esTabla(el) { return el && el.matches && el.matches('#tb input.n'); }
+var tTec = null;
+document.addEventListener('focusin', function (e) {
+  if (esTabla(e.target)) { clearTimeout(tTec); barraTeclado(); document.body.classList.add('tec'); }
+});
+document.addEventListener('focusout', function (e) {
+  if (!esTabla(e.target)) return;
+  clearTimeout(tTec);
+  tTec = setTimeout(function () { if (!esTabla(document.activeElement)) document.body.classList.remove('tec'); }, 150);
+});
+
+// ---------- Inicio ----------
+function arrancar() {
+  google.script.run
+    .withSuccessHandler(function (r) {
+      $('carga').style.display = 'none';
+      D = r;
+      if (!D.comp.length) { $('tag').textContent = 'MANGA ' + D.manga; msg('No hay deportistas sorteados en esta manga.', 'err'); return; }
+      pintarSelect();
+      met = primerLibre(dorsal());
+      pintarTodo(); pintarTabla();
+      if (ED) { $('dep').disabled = true; msg('Elija el metraje que quiere corregir.'); }
+      else { pintarCola(); vaciarCola(); }
+    })
+    .withFailureHandler(function (e) { $('carga').style.display = 'none'; $('tag').textContent = 'AVISO'; msg(e.message, 'err'); })
+    [ED ? 'fonDatosEd' : 'fonDatos'](CRED);
+}
+try {
+  google.script.url.getLocation(function (loc) {
+    ED = !!(loc && loc.parameter && loc.parameter.ed === '1');
+    arrancar();
+  });
+} catch (e) { arrancar(); }
+</script>
+</body>
+</html>

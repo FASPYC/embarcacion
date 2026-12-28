@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>EMBARCACIÓN FONDEADA</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icono192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Embarcación">
+<meta name="theme-color" content="#1f4e79">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:Arial,sans-serif;color:#111;background:#dfe9f2;display:flex;flex-direction:column;height:100dvh}
+.hd{background:#1f4e79;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
+.hd b{display:block;font-size:17px}
+.hd span{font-size:13px;opacity:.9}
+#cola{display:none;padding:8px 12px;background:#fff3cd;color:#7a5a00;font-size:13px;font-weight:bold}
+#chat{flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch}
+.m{max-width:86%;margin:0 0 8px;clear:both;float:left}
+.m .g{background:#fff;border-radius:4px 14px 14px 14px;padding:9px 11px;font-size:16px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 1px rgba(0,0,0,.15)}
+.m.yo{float:right}
+.m.yo .g{background:#d9fdd3;border-radius:14px 4px 14px 14px}
+.m .g i{display:block;font-style:normal;font-size:11px;color:#777;text-align:right;margin-top:2px}
+.m button{display:block;width:100%;margin-top:5px;padding:13px 8px;border:0;border-radius:10px;background:#1f4e79;color:#fff;font-weight:bold;font-size:16px}
+.m button:disabled{opacity:.5}
+#pie{background:#fff;border-top:1px solid #ccc;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+#dos{display:none;gap:8px;margin-bottom:8px}
+#dos button{flex:1;padding:13px 4px;border:0;border-radius:10px;font-weight:bold;font-size:15px;color:#fff;background:#2e7d32}
+#dos button+button{background:#fff;color:#1f4e79;border:2px solid #1f4e79}
+#f{display:flex;gap:8px;margin:0}
+#t{flex:1;min-width:0;font-size:17px;padding:10px 12px;border:2px solid #bbb;border-radius:20px;color:#111;background:#fff}
+#f button{border:0;border-radius:20px;background:#1f4e79;color:#fff;font-weight:bold;font-size:15px;padding:0 16px}
+button:disabled{opacity:.5}
+#doc{display:none;position:fixed;inset:0;background:#fff;z-index:9;flex-direction:column}
+#doc iframe{flex:1;border:0;width:100%}
+#doc button{padding:calc(12px + env(safe-area-inset-top)) 12px 12px;border:0;background:#1f4e79;color:#fff;font-weight:bold;font-size:16px;text-align:left}
+</style>
+</head>
+<body>
+<div class="hd"><b>🚤 EMBARCACIÓN FONDEADA</b><span id="quien">Deportistas</span></div>
+<div id="cola"></div>
+<div id="chat"></div>
+<div id="pie">
+  <div id="dos"><button id="bTab">🎣 ABRIR MI TABLA</button><button id="bEd">✏️ CORREGIR</button></div>
+  <form id="f"><input id="t" autocomplete="off" autocapitalize="characters" placeholder="Escriba su dorsal"><button id="bE">ENVIAR</button></form>
+</div>
+<div id="doc"><button id="bDoc">← VOLVER</button><iframe id="fr" sandbox="allow-scripts allow-modals" title="Sorteo cerrado"></iframe></div>
+
+<script src="app.js"></script>
+<script>
+var $ = function (i) { return document.getElementById(i); };
+var ENTRA = null, OCUPADO = false;   // ENTRA = { d, n, dni } mientras se da de alta
+function decir(t, b) { appChat({ t: t, b: b || [] }); pintar(); }
+function yo(t) { appChat({ y: 1, t: t }); pintar(); }
+var BIENVENIDA = '🎣 AVISOS DE CAPTURAS\nEscriba su número de DORSAL para recibir aquí su sorteo, sus capturas y su resumen de cada manga.';
+
+function pintar() {
+  var s = appSes(), c = appLee('embChat', []), z = $('chat'), q = appCola();
+  $('quien').textContent = s ? s.n : 'Deportistas';
+  $('dos').style.display = s ? 'flex' : 'none';
+  $('t').placeholder = s ? 'Mensaje' : ENTRA && ENTRA.dni ? 'Escriba su DNI o NIE' : 'Escriba su dorsal';
+  $('cola').style.display = q.length ? 'block' : 'none';
+  $('cola').textContent = '📶 Sin cobertura: ' + q.length + (q.length === 1 ? ' envío pendiente' : ' envíos pendientes') + '. Se enviará solo al volver la cobertura.';
+  z.innerHTML = '';
+  c.forEach(function (m, k) {
+    var e = document.createElement('div'), g = document.createElement('div'), h = document.createElement('i');
+    e.className = 'm' + (m.y ? ' yo' : ''); g.className = 'g';
+    String(m.t).split(/(https:\/\/[^\s]+)/).forEach(function (p, i) {
+      if (i % 2) { var a = document.createElement('a'); a.href = p; a.target = '_blank'; a.rel = 'noopener'; a.textContent = p; g.appendChild(a); }
+      else g.appendChild(document.createTextNode(p));
+    });
+    h.textContent = new Date(m.h).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    g.appendChild(h); e.appendChild(g);
+    (m.b || []).forEach(function (b) {
+      var x = document.createElement('button');
+      x.textContent = b[0]; x.disabled = OCUPADO;
+      x.onclick = function () { pulsar(b, k); };
+      e.appendChild(x);
+    });
+    z.appendChild(e);
+  });
+  z.scrollTop = z.scrollHeight;
+}
+window.appPintar = pintar;
+function ocupar(v) { OCUPADO = v; ['bE', 'bTab', 'bEd'].forEach(function (i) { $(i).disabled = v; }); $('bE').textContent = v ? '…' : 'ENVIAR'; pintar(); }
+
+function fallo(e) {
+  ocupar(false);
+  if (e.fuera) return;
+  decir(e.red ? '📶 Sin cobertura. Vuelva a intentarlo cuando tenga cobertura.' : e.message);
+}
+// Botón que ya se ha usado: desaparece, igual que en Telegram
+function quitar(k) { var c = appLee('embChat', []); if (c[k]) { c[k].b = []; appPon('embChat', c); } }
+
+function pulsar(b, k) {
+  var a = b[1];
+  if (OCUPADO) return;
+  if (a === 'tabla') { location.href = 'tabla.html'; return; }
+  if (a === 'editar') { location.href = 'tabla.html?ed=1'; return; }
+  if (a === 'plica') { location.href = 'plica.html'; return; }
+  if (a === 'sorteo') { location.href = 'sorteo.html'; return; }
+  if (a === 'cerrado') {
+    ocupar(true);
+    google.script.run.withSuccessHandler(function (r) { ocupar(false); $('fr').srcdoc = r.html; $('doc').style.display = 'flex'; }).withFailureHandler(fallo).cerrado();
+    return;
+  }
+  quitar(k);
+  if (a === 'si') { ENTRA.dni = true; decir('🪪 Para terminar, escriba su DNI o NIE (números y letra).'); $('t').focus(); return; }
+  if (a === 'no') { ENTRA = null; decir('De acuerdo. Escriba su número de dorsal.'); return; }
+  mandar(a);
+}
+
+// Orden al servidor; la respuesta llega como mensajes del chat
+function mandar(t) {
+  ocupar(true);
+  appPedir({ a: 'texto', t: t }, function (r) {
+    ocupar(false);
+    if (r.baja) { appSalir(r.baja); pintar(); }
+  }, function (e) {
+    var g = appLee('embDatos', null), s = appSes();
+    ocupar(false);
+    // Sin cobertura, la tabla se abre con los últimos datos de esa manga
+    if (e.red && (t === '/menu' || t === 'cb:FON_INI') && g && s && g.d === s.d && Date.now() - g.t < 12 * 3600 * 1000) {
+      decir('📶 Sin cobertura.\nPuede abrir la tabla de la manga ' + g.r.manga + ' y registrar: se guarda en el móvil y se envía solo al volver la cobertura.', [['📋 ABRIR TABLA', 'tabla']]);
+      return;
+    }
+    if (e.red && t === 'cb:FON_INI') { decir('📶 Sin cobertura. Vuelva a intentarlo cuando tenga cobertura.', [['▶️ INICIAR MANGA', 'cb:FON_INI']]); return; }
+    fallo(e);
+  }, 25);
+}
+
+$('f').onsubmit = function (ev) {
+  ev.preventDefault();
+  var t = $('t').value.trim();
+  if (!t || OCUPADO) return;
+  $('t').value = '';
+  yo(t);
+  if (appSes()) { mandar(t); return; }
+  if (ENTRA && ENTRA.dni) {
+    if (/\d{6,}/.test(t.replace(/[\s.\-]/g, ''))) {
+      ocupar(true);
+      appPedir({ a: 'dni', d: ENTRA.d, dni: t }, function (r) {
+        if (r.ok) {
+          ENTRA = null;
+          appPon('embSes', { d: r.d, n: r.n, k: r.k }); appPon('embUlt', 0);
+          ocupar(false); mirar();
+          return;
+        }
+        ocupar(false);
+        if (r.fin) ENTRA = null;
+        decir(r.t);
+      }, fallo);
+      return;
+    }
+    ENTRA = null;   // escribe otra cosa: se empieza de nuevo
+  }
+  var n = t.toUpperCase().replace(/^D/, '').trim();
+  if (!/^[0-9]{1,4}$/.test(n)) { decir(BIENVENIDA); return; }
+  ocupar(true);
+  appPedir({ a: 'dorsal', d: Number(n) }, function (r) {
+    ENTRA = { d: r.d, n: r.n };
+    ocupar(false);
+    decir('¿Es usted ' + r.n + '?', [['Sí, soy yo', 'si'], ['No', 'no']]);
+  }, fallo);
+};
+$('bTab').onclick = function () { yo('🎣 ABRIR MI TABLA'); mandar('/menu'); };
+$('bEd').onclick = function () { yo('✏️ CORREGIR'); mandar('/editar'); };
+$('bDoc').onclick = function () { $('doc').style.display = 'none'; $('fr').srcdoc = ''; };
+
+// Mensajes nuevos: al abrir, al volver a la app y cada minuto
+var MIRANDO = false;
+function mirar() {
+  if (!appSes() || MIRANDO || document.hidden) return;
+  MIRANDO = true;
+  appPedir({ a: 'msg' }, function () { MIRANDO = false; }, function () { MIRANDO = false; }, 30);
+}
+// Envíos pendientes: también se envían desde el chat
+var ENVIANDO = false;
+function vaciar() {
+  var c = appCola(), o = c[0];
+  if (!o || ENVIANDO || !appSes()) return;
+  ENVIANDO = true; o.cola = true;
+  var fuera = function () { appPon('fonCola', appCola().filter(function (x) { return x.codigo !== o.codigo; })); };
+  google.script.run
+    .withSuccessHandler(function () { ENVIANDO = false; fuera(); pintar(); vaciar(); })
+    .withFailureHandler(function (e) { ENVIANDO = false; if (/failed to fetch/i.test(e.message)) return; fuera(); appRechazo(o, e.message); vaciar(); })
+    .fonGuardar(null, o);
+}
+setInterval(mirar, 60000);
+setInterval(vaciar, 15000);
+window.addEventListener('online', function () { vaciar(); mirar(); });
+document.addEventListener('visibilitychange', function () { vaciar(); mirar(); });
+window.addEventListener('pageshow', function (e) { if (e.persisted) { pintar(); vaciar(); mirar(); } });
+
+// Una confirmación a medias (página recargada) se quita y se empieza de nuevo
+(function () {
+  var c = appLee('embChat', []), hubo = false;
+  c.forEach(function (m) { if ((m.b || []).some(function (b) { return b[1] === 'si'; })) { m.b = []; hubo = true; } });
+  if (hubo) appPon('embChat', c);
+  if (!appSes() && (!c.length || hubo)) appChat({ t: BIENVENIDA });
+})();
+pintar(); vaciar(); mirar();
+</script>
+</body>
+</html>
