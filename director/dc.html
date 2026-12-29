@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f4e79">
+  <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icono192.png">
+  <title>Descalificados</title>
+  <style>
+    body{font-family:Arial,sans-serif;margin:0;padding:12px;background:#f4f6f9;color:#111}
+    h2{margin:0 0 10px;font-size:20px}
+    input{box-sizing:border-box;font-size:24px;border:2px solid #bbb;border-radius:8px;padding:12px;width:100%}
+    button{font-weight:bold;color:#fff;background:#2f6db5;border:0;border-radius:8px;cursor:pointer}
+    .busca{display:flex;gap:8px}
+    .busca input{flex:1;min-width:0}
+    .busca button{padding:0 18px;font-size:18px}
+    #msg{margin-top:10px;font-size:17px;font-weight:bold;min-height:20px}
+    .ok{color:#1e8e3e}.err{color:#d93025}
+    .caja{margin-top:12px;background:#fff;border-radius:10px;border:2px solid #2f6db5;overflow:hidden}
+    .ct{background:#2f6db5;color:#fff;font-weight:bold;padding:9px 12px;font-size:17px}
+    .fila{display:flex;align-items:center;justify-content:space-between;padding:14px 12px;border-bottom:1px solid #eee;
+          font-size:19px;font-weight:bold;cursor:pointer;-webkit-tap-highlight-color:transparent}
+    .fila:last-child{border-bottom:0}
+    .fila:active{background:#e3ecf7}
+    .cas{width:34px;height:34px;border:3px solid #d93025;border-radius:6px;box-sizing:border-box;display:flex;
+         align-items:center;justify-content:center;font-size:14px;font-weight:bold;color:#fff;background:#fff}
+    .cas.on{background:#d93025}
+    .lin{padding:10px 12px;border-bottom:1px solid #eee;font-size:16px;font-weight:bold}
+    .lin span{color:#d93025}
+    .vac{padding:12px;color:#666;font-weight:bold}
+    #capa{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);align-items:center;justify-content:center;padding:20px;z-index:9}
+    #ventana{background:#fff;border-radius:12px;padding:18px;max-width:360px;width:100%;font-size:19px;font-weight:bold;text-align:center}
+    #ventana .bot{display:flex;gap:10px;margin-top:16px}
+    #ventana button{flex:1;padding:14px;font-size:18px}
+    .si{background:#d93025}.no{background:#888}
+  </style>
+</head>
+<body>
+<script src="app.js"></script>
+  <h2>Deportistas descalificados (DC)</h2>
+  <div class="busca">
+    <input id="dorsal" type="text" inputmode="numeric" placeholder="Dorsal" autocomplete="off">
+    <button onclick="buscar()">Buscar</button>
+  </div>
+  <div id="msg"></div>
+  <div id="ficha"></div>
+  <div id="lista"></div>
+
+  <div id="capa"><div id="ventana"><div id="pregunta"></div>
+    <div class="bot"><button class="si" id="bSi">Sí</button><button class="no" id="bNo">No</button></div></div></div>
+
+  <script>
+    var credencial = null;
+    var datos = null;    // { nM, dep: { d, n, dc: [..] } | null, lista: [{ d, n, m: [..] }] }
+    var ocupado = false;
+
+    function $(id) { return document.getElementById(id); }
+    function mensaje(t, c) { $('msg').textContent = t; $('msg').className = c || ''; }
+    function esc(t) { var x = document.createElement('div'); x.textContent = t == null ? '' : String(t); return x.innerHTML; }
+
+    function llamar(funcion, args, espera, ok) {
+      if (ocupado) return;
+      ocupado = true;
+      mensaje(espera, '');
+      var run = google.script.run
+        .withSuccessHandler(function (r) { ocupado = false; datos = r; mensaje(ok, 'ok'); pintar(); })
+        .withFailureHandler(function (e) { ocupado = false; mensaje('Error: ' + e.message, 'err'); });
+      run[funcion].apply(run, [credencial].concat(args));
+    }
+
+    function buscar() {
+      var d = $('dorsal').value.replace(/[^0-9]/g, '');
+      if (!d) { mensaje('Escriba el dorsal.', 'err'); return; }
+      llamar('dcDatos', [d], 'Buscando...', '');
+    }
+
+    function pintar() {
+      if (!datos) return;
+      var h = '';
+      if (datos.dep) {
+        h += '<div class="caja"><div class="ct">DORSAL ' + datos.dep.d + ' · ' + esc(datos.dep.n) + '</div>';
+        for (var m = 1; m <= datos.nM; m++) {
+          var on = datos.dep.dc[m - 1];
+          h += '<div class="fila" onclick="tocar(' + m + ')"><span>Manga ' + m + '</span>' +
+               '<span class="cas' + (on ? ' on' : '') + '">' + (on ? 'DC' : '') + '</span></div>';
+        }
+        h += '</div>';
+      }
+      $('ficha').innerHTML = h;
+
+      var l = '<div class="caja"><div class="ct">DC PUESTOS</div>';
+      if (!datos.lista.length) l += '<div class="vac">Ningún deportista descalificado.</div>';
+      datos.lista.forEach(function (x) {
+        l += '<div class="lin">D' + x.d + ' · ' + esc(x.n) + ' <span>— Manga ' + x.m.join(', ') + '</span></div>';
+      });
+      $('lista').innerHTML = l + '</div>';
+    }
+
+    function tocar(m) {
+      if (ocupado || !datos || !datos.dep) return;
+      var d = datos.dep.d, poner = !datos.dep.dc[m - 1];
+      preguntar((poner ? '¿DC al dorsal ' : '¿Quitar el DC al dorsal ') + d + ' en la MANGA ' + m + '?', function () {
+        llamar('dcCambiar', [d, m, poner], 'Guardando...',
+               poner ? '✅ Dorsal ' + d + ': DC en la manga ' + m + '.' : '✅ Dorsal ' + d + ': DC quitado en la manga ' + m + '.');
+      });
+    }
+
+    function preguntar(t, si) {
+      $('pregunta').textContent = t;
+      $('capa').style.display = 'flex';
+      $('bSi').onclick = function () { $('capa').style.display = 'none'; si(); };
+      $('bNo').onclick = function () { $('capa').style.display = 'none'; };
+    }
+
+    $('dorsal').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') buscar(); });
+    llamar('dcDatos', [''], 'Cargando...', '');
+    $('dorsal').focus();
+  </script>
+</body>
+</html>

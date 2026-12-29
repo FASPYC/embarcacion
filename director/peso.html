@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f4e79">
+  <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icono192.png">
+  <title>Corregir pesos</title>
+  <style>
+    body{font-family:Arial,sans-serif;margin:0;padding:12px;background:#f4f6f9;color:#111}
+    h2{margin:0 0 10px;font-size:20px}
+    input{box-sizing:border-box;font-size:22px;border:2px solid #bbb;border-radius:8px;padding:8px;width:100%}
+    button{font-weight:bold;color:#fff;background:#2f6db5;border:0;border-radius:8px;cursor:pointer}
+    button:disabled{opacity:.5}
+    .busca{display:flex;gap:8px}
+    .busca input{flex:1;min-width:0;padding:12px;font-size:24px}
+    .busca button{padding:0 18px;font-size:18px}
+    #msg{margin-top:10px;font-size:17px;font-weight:bold;min-height:20px}
+    .ok{color:#1e8e3e}.err{color:#d93025}
+    .mg{margin-top:12px;background:#fff;border-radius:10px;border:2px solid #2f6db5;overflow:hidden}
+    .mt{background:#2f6db5;color:#fff;font-weight:bold;padding:8px 10px;font-size:17px;display:flex;justify-content:space-between;gap:6px}
+    .fl{display:flex;justify-content:space-between;align-items:center;padding:10px;border-bottom:1px solid #eee;font-size:18px;font-weight:bold}
+    .fl span:first-child{color:#2f6db5;font-size:15px}
+    .ed{padding:10px;background:#fff4e5}
+    .ed label{display:block;font-weight:bold;color:#2f6db5;font-size:15px;margin:6px 0 4px}
+    .ed input{border-color:#e8710a}
+    .bts{display:flex;gap:8px;margin-top:10px}
+    .bts button{flex:1;padding:12px;font-size:18px}
+    .v{background:#1e8e3e}.g{background:#888}
+    .cor{width:100%;padding:12px;font-size:18px;background:#fff;color:#2f6db5;border-top:2px solid #2f6db5;border-radius:0}
+    .aj{padding:12px;color:#666;font-weight:bold}
+  </style>
+</head>
+<body>
+<script src="app.js"></script>
+  <h2>Corregir pesos</h2>
+  <div class="busca">
+    <input id="dorsal" type="text" inputmode="numeric" placeholder="Dorsal" autocomplete="off">
+    <button id="btnBuscar" onclick="buscar()">Buscar</button>
+  </div>
+  <div id="msg"></div>
+  <div id="tabla"></div>
+
+  <script>
+    var credencial = null;
+    var datos = null;      // { d, conPieza, mangas: [{ m, w, pm, hay, ajeno }] }
+    var editando = 0;      // manga en edición
+    var ocupado = false;
+
+    function $(id) { return document.getElementById(id); }
+    function mensaje(t, c) { $('msg').textContent = t; $('msg').className = c || ''; }
+    function g(n) { return Number(n || 0).toLocaleString('es-ES'); }
+    function soloNum(v) { return String(v || '').replace(/[^0-9]/g, ''); }
+
+    function buscar() {
+      var d = soloNum($('dorsal').value);
+      if (!d) { mensaje('Escriba el dorsal.', 'err'); return; }
+      editando = 0;
+      llamar('corPesoDatos', [d], 'Buscando...', '');
+    }
+
+    function llamar(funcion, args, txtEspera, txtOk) {
+      if (ocupado) return;
+      ocupado = true;
+      mensaje(txtEspera, '');
+      var run = google.script.run
+        .withSuccessHandler(function (r) { ocupado = false; datos = r; editando = 0; mensaje(txtOk, 'ok'); pintar(); })
+        .withFailureHandler(function (e) { ocupado = false; mensaje('Error: ' + e.message, 'err'); });
+      run[funcion].apply(run, [credencial].concat(args));
+    }
+
+    function pintar() {
+      if (!datos) { $('tabla').innerHTML = ''; return; }
+      var h = '';
+      datos.mangas.forEach(function (mg) {
+        h += '<div class="mg"><div class="mt"><span>D' + datos.d + ' · MANGA ' + mg.m + '</span><span>' +
+             (mg.ajeno ? '' : (mg.hay && mg.w ? g(mg.w) + ' g' : 'Sin capturas')) + '</span></div>';
+        if (mg.ajeno) {
+          h += '<div class="aj">Registrado por otro juez.</div>';
+        } else if (editando === mg.m) {
+          h += '<div class="ed"><label>Peso total (gramos)</label>' +
+               '<input id="edW" type="text" inputmode="numeric" value="' + (mg.w || '') + '">' +
+               (datos.conPieza ? '<label>Pieza mayor (gramos)</label>' +
+               '<input id="edPm" type="text" inputmode="numeric" value="' + (mg.pm || '') + '">' : '') +
+               '<div class="bts"><button class="v" onclick="guardar(' + mg.m + ')">Guardar</button>' +
+               '<button class="g" onclick="cancelar()">Cancelar</button></div></div>';
+        } else {
+          h += '<div class="fl"><span>PESO TOTAL</span><span>' + (mg.w ? g(mg.w) + ' g' : '—') + '</span></div>';
+          if (datos.conPieza) h += '<div class="fl"><span>PIEZA MAYOR</span><span>' + (mg.pm ? g(mg.pm) + ' g' : '—') + '</span></div>';
+          h += '<button class="cor" onclick="editar(' + mg.m + ')">Corregir</button>';
+        }
+        h += '</div>';
+      });
+      $('tabla').innerHTML = h;
+      if ($('edW')) { $('edW').focus(); }
+    }
+
+    function editar(m) { editando = m; mensaje('', ''); pintar(); }
+    function cancelar() { editando = 0; mensaje('', ''); pintar(); }
+
+    function guardar(m) {
+      var w = Number(soloNum($('edW').value) || 0);
+      var pm = datos.conPieza ? Number(soloNum($('edPm').value) || 0) : 0;
+      if (pm && !w) { mensaje('Sin peso total no puede haber pieza mayor.', 'err'); return; }
+      if (pm > w) { mensaje('La pieza mayor no puede pesar más que el peso total.', 'err'); return; }
+      llamar('corPesoGuardar', [datos.d, m, w, pm], 'Guardando...',
+             w ? '✅ Guardado: ' + g(w) + ' g' + (pm ? ' · pieza mayor ' + g(pm) + ' g' : '') : '✅ Manga ' + m + ' sin capturas.');
+    }
+
+    $('dorsal').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') buscar(); });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' && ev.target.closest && ev.target.closest('.ed')) { var b = document.querySelector('.ed .v'); if (b) b.click(); }
+    });
+    $('dorsal').focus();
+  </script>
+</body>
+</html>

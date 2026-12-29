@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Director · Fondeada</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icono192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Director EF">
+<meta name="theme-color" content="#1f4e79">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:Arial,sans-serif;color:#111;background:#dfe9f2;display:flex;flex-direction:column;height:100dvh}
+.hd{background:#1f4e79;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;align-items:center;gap:8px}
+.hd div{flex:1;min-width:0}
+.hd b{display:block;font-size:17px}
+.hd span{font-size:13px;opacity:.9}
+.hd button{border:1px solid #fff;border-radius:8px;background:none;color:#fff;font-size:13px;padding:9px 10px}
+#chat{flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch}
+.m{max-width:88%;margin:0 0 8px;clear:both;float:left}
+.m .g{background:#fff;border-radius:4px 14px 14px 14px;padding:9px 11px;font-size:16px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 1px rgba(0,0,0,.15)}
+.m.yo{float:right}
+.m.yo .g{background:#d9fdd3;border-radius:14px 4px 14px 14px}
+.m .g i{display:block;font-style:normal;font-size:11px;color:#777;text-align:right;margin-top:2px}
+.m img{display:block;width:100%;border-radius:10px;margin-bottom:6px}
+.m button{display:block;width:100%;margin-top:5px;padding:15px 8px;border:0;border-radius:10px;background:#1f4e79;color:#fff;font-weight:bold;font-size:16px}
+#pie{background:#fff;border-top:1px solid #ccc;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+#dos{display:none;gap:8px;margin-bottom:8px}
+#dos button{flex:1;padding:16px 4px;border:0;border-radius:10px;font-weight:bold;font-size:15px;color:#fff;background:#2e7d32}
+#dos button+button{background:#fff;color:#1f4e79;border:2px solid #1f4e79}
+#bCod{display:none;width:100%;padding:18px;border:0;border-radius:10px;background:#1f4e79;color:#fff;font-weight:bold;font-size:18px;margin-bottom:8px}
+#f{display:flex;gap:8px;margin:0}
+#t{flex:1;min-width:0;font-size:17px;padding:11px 12px;border:2px solid #bbb;border-radius:20px;color:#111;background:#fff}
+#f button{border:0;border-radius:20px;background:#1f4e79;color:#fff;font-weight:bold;font-size:15px;padding:0 16px}
+button:disabled{opacity:.5}
+#doc{display:none;position:fixed;inset:0;background:#fff;z-index:9;flex-direction:column}
+#doc iframe{flex:1;border:0;width:100%}
+#fot{display:none;flex:1;overflow:auto;background:#111}
+#fot img{width:100%;display:block}
+#doc button{padding:calc(14px + env(safe-area-inset-top)) 12px 14px;border:0;background:#1f4e79;color:#fff;font-weight:bold;font-size:16px;text-align:left}
+</style>
+</head>
+<body data-inicio="1">
+<div class="hd"><div><b>🚤 DIRECTOR · FONDEADA</b><span id="quien"></span></div><button id="bSal">SALIR</button></div>
+<div id="chat"></div>
+<div id="pie">
+  <div id="dos"><button id="bMenu">📋 MENÚ DEL DIRECTOR</button><button id="bMet">✏️ CORREGIR CAPTURAS</button></div>
+  <button id="bCod">🔑 PEDIR CÓDIGO</button>
+  <form id="f"><input id="t" autocomplete="off"><button id="bE">ENVIAR</button></form>
+</div>
+<div id="doc"><button id="bDoc">← VOLVER</button><iframe id="fr" sandbox="allow-scripts allow-modals" title="Sorteo cerrado"></iframe><div id="fot"><img id="fotI" alt="Plica"></div></div>
+
+<script src="app.js"></script>
+<script>
+var $ = function (i) { return document.getElementById(i); };
+var OCUPADO = false, FOTOS = {}, PIDIENDO = {};
+var BIENVENIDA = '🔐 APP DEL DIRECTOR\nSolo la primera vez en este móvil:\n1. Pulse PEDIR CÓDIGO.\n2. Le llega un código de 6 cifras a su Telegram.\n3. Escríbalo aquí abajo.';
+function decir(t, b) { appChat({ t: t, b: b || [] }); pintar(); }
+function yo(t) { appChat({ y: 1, t: t }); pintar(); }
+
+function pintar() {
+  var s = appLlave(), c = appLee('Chat', []), z = $('chat');
+  appPon('Sin', 0);
+  $('quien').textContent = s ? 'Mensajes del bot' : 'Entrada';
+  $('bSal').style.display = s ? 'block' : 'none';
+  $('dos').style.display = s ? 'flex' : 'none';
+  $('bCod').style.display = s ? 'none' : 'block';
+  $('t').placeholder = s ? 'Mensaje' : 'Código de 6 cifras';
+  $('t').inputMode = s ? 'text' : 'numeric';
+  z.innerHTML = '';
+  c.forEach(function (m, k) {
+    var e = document.createElement('div'), g = document.createElement('div'), h = document.createElement('i');
+    e.className = 'm' + (m.y ? ' yo' : ''); g.className = 'g';
+    if (m.f && s) {
+      if (FOTOS[m.f]) {
+        var im = document.createElement('img');
+        im.src = FOTOS[m.f]; im.alt = 'Plica';
+        im.onclick = function () { $('fotI').src = im.src; $('fr').style.display = 'none'; $('fot').style.display = 'block'; $('doc').style.display = 'flex'; };
+        g.appendChild(im);
+      } else if ((m.b || []).length && !PIDIENDO[m.f]) foto(m);
+    }
+    String(m.t).split(/(https:\/\/[^\s]+)/).forEach(function (p, i) {
+      if (i % 2) { var a = document.createElement('a'); a.href = p; a.target = '_blank'; a.rel = 'noopener'; a.textContent = p; g.appendChild(a); }
+      else g.appendChild(document.createTextNode(p));
+    });
+    h.textContent = new Date(m.h).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    g.appendChild(h); e.appendChild(g);
+    var bs = (m.b || []).slice();
+    if (m.f && s && !FOTOS[m.f]) bs.unshift(['📷 VER LA FOTO', 'foto']);
+    bs.forEach(function (b) {
+      var x = document.createElement('button');
+      x.textContent = b[0]; x.disabled = OCUPADO;
+      x.onclick = function () { pulsar(b, m); };
+      e.appendChild(x);
+    });
+    z.appendChild(e);
+  });
+  z.scrollTop = z.scrollHeight;
+}
+window.appPintar = pintar;
+function ocupar(v) { OCUPADO = v; ['bE', 'bMenu', 'bMet', 'bCod'].forEach(function (i) { $(i).disabled = v; }); $('bE').textContent = v ? '…' : 'ENVIAR'; pintar(); }
+function fallo(e) {
+  ocupar(false);
+  if (e.fuera) return;
+  decir(e.red ? '📶 Sin cobertura. Vuelva a intentarlo cuando tenga cobertura.' : e.message);
+}
+function foto(m, avisa) {
+  PIDIENDO[m.f] = 1;
+  appPedir({ a: 'foto', i: m.i }, function (r) { FOTOS[m.f] = r.img; pintar(); },
+    function (e) { if (avisa) { PIDIENDO[m.f] = 0; fallo(e); } }, 60);
+}
+
+function pulsar(b, m) {
+  var a = b[1];
+  if (OCUPADO) return;
+  if (a === 'foto') { foto(m, true); return; }
+  if (a === 'menu') { location.href = 'menu.html'; return; }
+  if (a === 'dir') { location.href = appCorregir(); return; }
+  if (a === 'dc' || a === 'nc') { location.href = a + '.html'; return; }
+  if (a.indexOf('url:https://script.google.com/') === 0) { window.open(a.slice(4), '_blank'); return; }
+  if (a === 'cerrado') {
+    ocupar(true);
+    appPedir({ a: 'cerrado' }, function (r) { ocupar(false); $('fr').srcdoc = r.html; $('fot').style.display = 'none'; $('fr').style.display = 'block'; $('doc').style.display = 'flex'; }, fallo);
+    return;
+  }
+  if (a.indexOf('cb:') === 0) { ocupar(true); appPedir({ a: 'boton', i: m.i, b: a.slice(3) }, function () { ocupar(false); }, fallo, 150); }
+}
+
+$('f').onsubmit = function (ev) {
+  ev.preventDefault();
+  var t = $('t').value.trim();
+  if (!t || OCUPADO) return;
+  $('t').value = '';
+  if (appLlave()) { yo(t); ocupar(true); appPedir({ a: 'texto', t: t }, function () { ocupar(false); }, fallo, 150); return; }
+  if (!/^\d{6}$/.test(t.replace(/\s/g, ''))) { decir('Escriba el código de 6 cifras que le ha llegado a Telegram.'); return; }
+  ocupar(true);
+  appPedir({ a: 'ent', cod: t }, function (r) {
+    // Solo se ven los mensajes desde que entra en este móvil
+    appPon('Desde', r.i - 60000000); appPon('Ult', r.i);
+    appPon('Llave', r.k);
+    ocupar(false);
+    decir('✅ Ya está dentro. En este móvil no hace falta volver a escribir el código.', [['📋 MENÚ DEL DIRECTOR', 'menu']]);
+  }, fallo);
+};
+$('bCod').onclick = function () {
+  if (OCUPADO) return;
+  ocupar(true);
+  appPedir({ a: 'cod' }, function () { ocupar(false); decir('📨 Código enviado a su Telegram. Escríbalo aquí (vale 10 minutos).'); $('t').focus(); }, fallo);
+};
+$('bMenu').onclick = function () { location.href = 'menu.html'; };
+$('bMet').onclick = function () { location.href = appCorregir(); };
+$('bDoc').onclick = function () { $('doc').style.display = 'none'; $('fr').srcdoc = ''; };
+var SALE = 0;
+$('bSal').onclick = function () {
+  if (OCUPADO) return;
+  if (Date.now() - SALE > 6000) { SALE = Date.now(); $('bSal').textContent = '¿SEGURO? PULSE OTRA VEZ'; setTimeout(function () { SALE = 0; $('bSal').textContent = 'SALIR'; }, 6000); return; }
+  ocupar(true);
+  appPedir({ a: 'salir' }, function () { ['Llave', 'Chat', 'Ult', 'Desde'].forEach(function (k) { localStorage.removeItem('embdir' + k); }); SALE = 0; ocupar(false); decir(BIENVENIDA); }, fallo);
+};
+
+// Mensajes nuevos: al abrir, al volver a la app y cada 30 segundos
+var MIRANDO = false;
+function mirar() {
+  if (!appLlave() || MIRANDO || OCUPADO || document.hidden) return;
+  MIRANDO = true;
+  appPedir({ a: 'msg' }, function () { MIRANDO = false; }, function () { MIRANDO = false; }, 30);
+}
+setInterval(mirar, 30000);
+window.addEventListener('online', mirar);
+document.addEventListener('visibilitychange', mirar);
+window.addEventListener('pageshow', function (e) { if (e.persisted) { pintar(); mirar(); } });
+if (!appLlave() && !appLee('Chat', []).length) appChat({ t: BIENVENIDA });
+pintar(); mirar();
+</script>
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f4e79">
+  <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icono192.png">
+  <title>Nuevo campeonato</title>
+  <style>
+    body{font-family:Arial,sans-serif;margin:0;padding:12px 12px 120px;background:#f4f6f9;color:#111}
+    h2{margin:0 0 8px;font-size:20px}
+    .caja{margin-top:12px;background:#fff;border-radius:10px;border:2px solid #2f6db5;overflow:hidden}
+    .ct{background:#2f6db5;color:#fff;font-weight:bold;padding:8px 12px;font-size:15px}
+    .cc{padding:10px 12px}
+    label{display:block;font-weight:bold;color:#2f6db5;font-size:14px;margin:8px 0 4px}
+    input[type=text],input[type=date],input[type=time]{box-sizing:border-box;width:100%;font-size:19px;border:2px solid #bbb;border-radius:8px;padding:9px}
+    .dos{display:flex;gap:8px}.dos>div{flex:1;min-width:0}
+    .ops{display:flex;gap:8px}
+    .op{flex:1;padding:12px 6px;font-size:17px;font-weight:bold;text-align:center;border:2px solid #2f6db5;border-radius:8px;color:#2f6db5;background:#fff;cursor:pointer}
+    .op.on{background:#2f6db5;color:#fff}
+    .sin{display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:bold;font-size:16px}
+    .sin input{width:22px;height:22px}
+    #aviso{display:none;margin-top:10px;background:#fdecea;color:#b3261e;border:2px solid #d93025;border-radius:10px;padding:12px;font-weight:bold;font-size:16px}
+    #bEmpezar{display:block;width:100%;margin-top:16px;padding:16px;font-size:19px;font-weight:bold;color:#fff;background:#d93025;border:0;border-radius:10px;cursor:pointer}
+    #bEmpezar:disabled{opacity:.45}
+    #msg{margin-top:12px;font-size:17px;font-weight:bold;white-space:pre-line}
+    .ok{color:#1e8e3e}.err{color:#d93025}.esp{color:#2f6db5}
+    #capa{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);align-items:center;justify-content:center;padding:20px;z-index:9}
+    #ventana{background:#fff;border-radius:12px;padding:18px;max-width:380px;width:100%;font-size:18px;font-weight:bold;white-space:pre-line}
+    #ventana .bot{display:flex;gap:10px;margin-top:16px}
+    #ventana button{flex:1;padding:14px;font-size:17px;font-weight:bold;border:0;border-radius:8px;color:#fff}
+    .si{background:#d93025}.no{background:#888}
+  </style>
+</head>
+<body>
+<script src="app.js"></script>
+  <h2>NUEVO CAMPEONATO</h2>
+  <div id="aviso"></div>
+
+  <div id="form">
+    <div class="caja"><div class="ct">1. DATOS DEL CAMPEONATO</div><div class="cc">
+      <label>Nombre</label><input type="text" id="nombre" placeholder="Campeonato de Asturias Mar Costa - Ría">
+      <label>Lugar</label><input type="text" id="lugar" placeholder="Ría de Navia">
+      <label>Fecha general</label><input type="text" id="fecha" placeholder="21 de noviembre de 2026">
+    </div></div>
+
+    <div class="caja"><div class="ct">2. NÚMERO DE MANGAS</div><div class="cc">
+      <div class="ops" id="opM"></div>
+    </div></div>
+
+    <div id="horarios"></div>
+
+    <div class="caja"><div class="ct">4. TIPO DE REGISTRO</div><div class="cc">
+      <div class="ops" id="opR"></div>
+      <div id="bloquePieza" style="display:none"><label>¿Tiene PIEZA MAYOR?</label><div class="ops" id="opP"></div></div>
+    </div></div>
+
+    <button id="bEmpezar" onclick="empezar()">EMPEZAR NUEVO CAMPEONATO</button>
+  </div>
+
+  <div id="msg"></div>
+
+  <div id="capa"><div id="ventana"><div id="pregunta"></div>
+    <div class="bot"><button class="si" id="bSi">Sí</button><button class="no" id="bNo">No</button></div></div></div>
+
+  <script>
+    var credencial = null;
+    var nM = 0, reg = '', pieza = '', ocupado = false;
+
+    function $(id) { return document.getElementById(id); }
+    function mensaje(t, c) { $('msg').textContent = t; $('msg').className = c || ''; }
+
+    function opciones(id, lista, actual, fn) {
+      $(id).innerHTML = lista.map(function (o) {
+        return '<div class="op' + (o.v === actual ? ' on' : '') + '" data-v="' + o.v + '">' + o.t + '</div>';
+      }).join('');
+      Array.prototype.forEach.call($(id).children, function (el) { el.onclick = function () { fn(el.getAttribute('data-v')); }; });
+    }
+
+    function pintarMangas() {
+      opciones('opM', [{ v: '1', t: '1 manga' }, { v: '2', t: '2 mangas' }, { v: '3', t: '3 mangas' }], String(nM),
+               function (v) { guardarHorarios(); nM = Number(v); pintarMangas(); });
+      var h = '';
+      for (var m = 1; m <= nM; m++) {
+        h += '<div class="caja"><div class="ct">3. HORARIO MANGA ' + m + '</div><div class="cc">' +
+             '<label>Fecha</label><input type="date" id="f' + m + '">' +
+             '<div class="dos"><div><label>Comienzo</label><input type="time" id="i' + m + '"></div>' +
+             '<div><label>Final</label><input type="time" id="e' + m + '"></div></div>' +
+             '<label>Entrada al puesto</label><input type="time" id="n' + m + '">' +
+             '<div class="sin"><input type="checkbox" id="s' + m + '" onchange="$(\'n' + m + '\').disabled=this.checked"> Sin entrada</div>' +
+             '</div></div>';
+      }
+      $('horarios').innerHTML = h;
+      restaurarHorarios();
+    }
+
+    // Conserva lo escrito al cambiar el número de mangas
+    var HOR = {};
+    function guardarHorarios() {
+      for (var m = 1; m <= nM; m++) {
+        HOR[m] = { f: $('f' + m).value, i: $('i' + m).value, e: $('e' + m).value, n: $('n' + m).value, s: $('s' + m).checked };
+      }
+    }
+    function restaurarHorarios() {
+      for (var m = 1; m <= nM; m++) {
+        var x = HOR[m]; if (!x) continue;
+        $('f' + m).value = x.f; $('i' + m).value = x.i; $('e' + m).value = x.e; $('n' + m).value = x.n;
+        $('s' + m).checked = x.s; $('n' + m).disabled = x.s;
+      }
+    }
+
+    function pintarRegistro() {
+      opciones('opR', [{ v: 'GRUPOS', t: 'Por grupos' }, { v: 'PESO', t: 'Por peso' }], reg,
+               function (v) { reg = v; if (reg !== 'PESO') pieza = ''; pintarRegistro(); });
+      $('bloquePieza').style.display = reg === 'PESO' ? 'block' : 'none';
+      opciones('opP', [{ v: 'SI', t: 'Sí' }, { v: 'NO', t: 'No' }], pieza, function (v) { pieza = v; pintarRegistro(); });
+    }
+
+    function fechaES(v) { var p = String(v).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
+
+    function leer() {
+      var d = { nombre: $('nombre').value.trim(), lugar: $('lugar').value.trim(), fecha: $('fecha').value.trim(),
+                n: nM, mangas: [], registro: reg, pieza: pieza };
+      if (!d.nombre) return 'Escriba el NOMBRE del campeonato.';
+      if (!d.lugar) return 'Escriba el LUGAR.';
+      if (!d.fecha) return 'Escriba la FECHA general.';
+      if (!nM) return 'Elija el número de MANGAS.';
+      for (var m = 1; m <= nM; m++) {
+        var x = { f: fechaES($('f' + m).value), i: $('i' + m).value, e: $('e' + m).value,
+                  n: $('s' + m).checked ? 'NO' : $('n' + m).value };
+        if (!x.f) return 'Manga ' + m + ': falta la FECHA.';
+        if (!x.i) return 'Manga ' + m + ': falta la hora de COMIENZO.';
+        if (!x.e) return 'Manga ' + m + ': falta la hora FINAL.';
+        if (!x.n) return 'Manga ' + m + ': falta la hora de ENTRADA (o marque "Sin entrada").';
+        d.mangas.push(x);
+      }
+      if (!reg) return 'Elija el TIPO DE REGISTRO.';
+      if (reg === 'PESO' && !pieza) return 'Diga si tiene PIEZA MAYOR.';
+      return d;
+    }
+
+    function preguntar(t, si) {
+      $('pregunta').textContent = t;
+      $('capa').style.display = 'flex';
+      $('bSi').onclick = function () { $('capa').style.display = 'none'; si(); };
+      $('bNo').onclick = function () { $('capa').style.display = 'none'; mensaje('Cancelado. No se ha hecho nada.', 'err'); };
+    }
+
+    function empezar() {
+      if (ocupado) return;
+      var d = leer();
+      if (typeof d === 'string') { mensaje(d, 'err'); return; }
+      mensaje('');
+      preguntar('⚠️ ¿Seguro que quiere empezar un NUEVO CAMPEONATO?\n\nSe guardará la clasificación en "Campeonatos anteriores", se hará una copia de seguridad y después se borrarán las capturas, MANGA 1-3, CSGRUPOS, CSPeso, DEPORTISTAS y los datos de CONFIG.\n\n¿Está todo revisado y pasado a Access?', function () {
+        preguntar('⚠️ ÚLTIMA CONFIRMACIÓN\n\nSe borrarán los datos del campeonato actual.\nDespués solo se podrán consultar en la copia de seguridad.\n\n¿Continuar?', function () {
+          ocupado = true;
+          $('bEmpezar').disabled = true;
+          mensaje('⏳ Preparando el nuevo campeonato…\nEsto puede tardar un minuto. No cierre esta pantalla.', 'esp');
+          google.script.run
+            .withSuccessHandler(function (t) { ocupado = false; $('form').style.display = 'none'; mensaje(t, 'ok'); window.scrollTo(0, 0); })
+            .withFailureHandler(function (e) { if (e.red) { mensaje('📶 Se ha cortado la cobertura. Puede que el campeonato ya esté creado: mire el menú o la hoja ANTES de volver a intentarlo.', 'err'); return; } ocupado = false; $('bEmpezar').disabled = false; mensaje('⚠️ ' + (e.message || String(e)), 'err'); })
+            .ncEjecutar(credencial, d);
+        });
+      });
+    }
+
+    pintarMangas();
+    pintarRegistro();
+    google.script.run
+      .withSuccessHandler(function (r) {
+        if (r.abierto) {
+          $('aviso').textContent = '⚠️ El bot está ABIERTO. Ciérrelo primero desde el menú (Bot abierto) y vuelva a entrar aquí.';
+          $('aviso').style.display = 'block';
+          $('bEmpezar').disabled = true;
+        }
+      })
+      .withFailureHandler(function (e) { mensaje(e.message || String(e), 'err'); $('bEmpezar').disabled = true; })
+      .ncEstado(credencial);
+  </script>
+</body>
+</html>
+
+<style>
+  .secBtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .secBtns button{flex:1;min-width:44px;padding:12px 0;font-size:18px;font-weight:bold;border:2px solid #1b5e20;background:#fff;color:#1b5e20;border-radius:8px;cursor:pointer}
+  .secBtns button.on{background:#1b5e20;color:#fff}
+  .secNota{margin-top:6px;font-size:13px;color:#555}
+</style>
+<script>
+(function () {
+  var SEC = 0;
+  function montarSectores() {
+    if (document.getElementById('cajaSec')) return;
+    var ref = document.getElementById('opM');
+    var cajaM = ref && ref.closest ? ref.closest('.caja') : null;
+    var caja = document.createElement('div');
+    caja.className = 'caja'; caja.id = 'cajaSec';
+    caja.innerHTML = '<div class="ct">NÚMERO DE SECTORES</div><div class="secBtns" id="opS"></div><div class="secNota" id="secNota">Pulse el número de sectores.</div>';
+    if (cajaM && cajaM.parentNode) cajaM.parentNode.insertBefore(caja, cajaM.nextSibling);
+    else { var primera = document.querySelector('.caja'); if (primera) primera.parentNode.insertBefore(caja, primera.nextSibling); else document.body.appendChild(caja); }
+    var box = document.getElementById('opS');
+    [1, 2, 3, 4, 5].forEach(function (k) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = k;
+      b.onclick = function () {
+        SEC = k;
+        Array.prototype.forEach.call(box.children, function (x) { x.classList.toggle('on', Number(x.textContent) === k); });
+        document.getElementById('secNota').textContent = k === 1 ? 'Sector único: U' : 'Sectores: ' + 'ABCDE'.slice(0, k).split('').join(', ');
+      };
+      box.appendChild(b);
+    });
+  }
+  if (typeof leer === 'function') {
+    var leerBase = leer;
+    leer = function () {
+      var r = leerBase.apply(this, arguments);
+      if (typeof r === 'string') return r;
+      if (!SEC) return 'Elija el número de SECTORES.';
+      r.sectores = SEC;
+      return r;
+    };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montarSectores); else montarSectores();
+  setTimeout(montarSectores, 800);
+})();
+</script>
+

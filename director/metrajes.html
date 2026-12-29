@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f4e79">
+  <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icono192.png">
+<title>Metrajes</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;color:#111;background:#fff;padding-bottom:40px}
+.hd{background:#1f4e79;color:#fff;padding:12px}
+.tag{display:inline-block;background:#ffc72c;color:#1f4e79;font-weight:bold;font-size:13px;padding:3px 9px;border-radius:6px}
+select{width:100%;margin-top:8px;font-size:17px;font-weight:bold;padding:10px;border-radius:8px;border:0;color:#111;background:#fff}
+.mt{display:flex;gap:6px;padding:10px 12px 4px;background:#eaf1f8}
+.mt button{flex:1;padding:10px 0;border:2px dashed #9fb3d6;border-radius:8px;font-weight:bold;color:#4a5d80;background:#fff;font-size:15px}
+.mt button.ok{border:2px solid #2e7d32;color:#2e7d32;background:#e8f5e9}
+.mt button.on{background:#1f4e79;border:2px solid #1f4e79;color:#fff}
+.ley{background:#eaf1f8;padding:0 12px 8px;font-size:12px;color:#4a5d80}
+.pg{display:grid;grid-template-columns:48px 1fr 54px 1fr;gap:8px 6px;align-items:center;padding:10px 8px}
+.pg b{color:#c62828;font-size:19px}
+.pg b.r{text-align:right}
+input.n{width:100%;border:2px solid #bbb;border-radius:8px;font-size:22px;font-weight:bold;text-align:center;padding:7px 0;color:#111;background:#fff}
+input.n.v{border-color:#1f4e79;color:#1f4e79}
+input.n.d{background:#fde8e8}
+input.n:disabled{background:#e0e0e0;color:#999;border-color:#ccc}
+.tot{display:flex;justify-content:space-between;padding:11px 12px;background:#f7f7f7;font-size:15px;border-top:2px solid #333}
+.bt{display:block;width:calc(100% - 24px);margin:10px 12px 0;padding:14px;background:#1f4e79;color:#fff;font-weight:bold;font-size:17px;border:0;border-radius:10px}
+.bt.del{background:#fff;color:#a32d2d;border:2px solid #a32d2d}
+.bt:disabled{opacity:.45}
+#msg{margin:8px 12px;font-weight:bold;font-size:14px;min-height:18px}
+.err{color:#d93025}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+.mo{background:#fff;border-radius:12px;padding:16px;width:100%;max-width:360px;font-size:15px;max-height:90vh;overflow:auto}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.cmp div{border-radius:8px;padding:8px;font-size:14px;line-height:1.4}
+.cmp .a{background:#f2f2f2}.cmp .h{background:#e8f5e9}.cmp .x{background:#fde8e8}
+.cmp small{display:block;font-size:11px;color:#555;font-weight:bold}
+.ob{display:block;width:100%;border:2px solid #1f4e79;border-radius:8px;padding:11px;margin-top:9px;font-weight:bold;color:#1f4e79;background:#fff;font-size:15px}
+.ob.verde{background:#2e7d32;border-color:#2e7d32;color:#fff}
+.ob.rojo{background:#a32d2d;border-color:#a32d2d;color:#fff}
+.ob.gris{border-color:#999;color:#555}
+#carga{position:fixed;inset:0;background:rgba(255,255,255,.94);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold;color:#1f4e79;z-index:20}
+</style>
+</head>
+<body>
+<script src="app.js"></script>
+<div class="hd">
+  <span class="tag" id="tag">Cargando…</span>
+  <select id="man" style="display:none"></select>
+  <select id="emb"></select>
+  <select id="dep"></select>
+</div>
+<div class="mt" id="mt"></div>
+<div class="ley">✓ anotado (corregir o eliminar) · + vacío (anotar)</div>
+<div class="pg" id="tb"></div>
+<div class="tot"><span>Capturas: <b id="tc">0</b></span><span>Puntos: <b id="tp">0</b></span></div>
+<button class="bt" id="bG" disabled>ELIJA UN METRAJE</button>
+<button class="bt del" id="bE" style="display:none">ELIMINAR METRAJE</button>
+<div id="msg"></div>
+<div id="carga">⏳ Cargando…</div>
+<div class="ov" id="ov"><div class="mo" id="mo"></div></div>
+
+<script>
+var CRED = null;
+var D = null, met = 0, ocupado = false;
+var G = ['G1', 'G1+', 'G2', 'G2+', 'G3', 'G3+', 'G4', 'G4+', 'G5', 'G5+'];
+function $(i) { return document.getElementById(i); }
+function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function msg(t, c) { $('msg').className = c || ''; $('msg').textContent = t || ''; }
+function modal(h) { $('mo').innerHTML = h; $('ov').style.display = 'flex'; }
+function cerrar() { $('ov').style.display = 'none'; }
+function dorsal() { return Number($('dep').value); }
+function persona(d) { return D.deps.filter(function (x) { return x.d === d; })[0] || {}; }
+function vals(d) { return (D.vals && D.vals[d]) || {}; }
+function pts(v) { var p = 0; v.forEach(function (n, i) { p += (Number(n) || 0) * (D.puntos[i] || 0); }); return p; }
+function pzs(v) { var p = 0; v.forEach(function (n) { p += Number(n) || 0; }); return p; }
+function txt(v) { var t = G.map(function (g, i) { return v[i] ? g + ': ' + v[i] : ''; }).filter(Boolean).join(' · '); return t || 'sin capturas'; }
+
+function pintarBarcos() {
+  var e = $('emb'), antes = e.value, ls = [];
+  D.deps.forEach(function (x) { if (ls.indexOf(x.s) < 0) ls.push(x.s); });
+  e.innerHTML = '';
+  ls.forEach(function (l) { var b = D.deps.filter(function (x) { return x.s === l; })[0].b; e.add(new Option('🚤 ' + l + (b ? ' - ' + b : ''), l)); });
+  if (ls.indexOf(antes) >= 0) e.value = antes;
+}
+function pintarDeps() {
+  var s = $('dep'), antes = dorsal();
+  s.innerHTML = '';
+  D.deps.filter(function (x) { return x.s === $('emb').value; }).forEach(function (x) {
+    var n = Object.keys(vals(x.d)).length;
+    s.add(new Option(x.n + (n ? '  (' + n + ' ✓)' : ''), x.d));
+  });
+  if ([].some.call(s.options, function (o) { return Number(o.value) === antes; })) s.value = antes;
+}
+function pintarMetrajes() {
+  var v = vals(dorsal()), h = '';
+  for (var m = 1; m <= D.nMetr; m++) {
+    var ok = !!v[m];
+    h += '<button data-m="' + m + '" class="' + (ok ? 'ok' : '') + (m === met ? ' on' : '') + '">' + m + (ok ? ' ✓' : ' +') + '</button>';
+  }
+  $('mt').innerHTML = h;
+  [].forEach.call($('mt').querySelectorAll('button'), function (b) {
+    b.onclick = function () { met = Number(b.getAttribute('data-m')); cargar(); };
+  });
+}
+function pintarTabla() {
+  var h = '';
+  for (var i = 0; i < 5; i++) {
+    h += '<b>G' + (i + 1) + '</b><input class="n" type="number" inputmode="numeric" min="0" max="999" value="0" data-i="' + (2 * i) + '">' +
+         '<b class="r">G' + (i + 1) + '+</b><input class="n d" type="number" inputmode="numeric" min="0" max="999" value="0" data-i="' + (2 * i + 1) + '">';
+  }
+  $('tb').innerHTML = h;
+  [].forEach.call(document.querySelectorAll('input.n'), function (el) {
+    el.addEventListener('focus', function () { if (el.value === '0') el.value = ''; });
+    el.addEventListener('blur', function () { if (el.value === '') el.value = '0'; sumar(); });
+    el.addEventListener('input', sumar);
+  });
+}
+function capturas() {
+  var c = [];
+  [].forEach.call(document.querySelectorAll('input.n'), function (el) { c[Number(el.getAttribute('data-i'))] = Math.max(0, Math.min(999, parseInt(el.value, 10) || 0)); });
+  return c;
+}
+function sumar() {
+  var c = capturas();
+  $('tc').textContent = pzs(c); $('tp').textContent = pts(c);
+  [].forEach.call(document.querySelectorAll('input.n'), function (el) { el.classList.toggle('v', (parseInt(el.value, 10) || 0) > 0); el.disabled = !met; });
+}
+// Al elegir metraje: si está anotado se cargan sus capturas; si no, a 0
+function cargar() {
+  var v = vals(dorsal())[met];
+  [].forEach.call(document.querySelectorAll('input.n'), function (el) { el.value = v ? (v[Number(el.getAttribute('data-i'))] || 0) : 0; });
+  pintarMetrajes(); sumar(); botones(); msg('');
+}
+function botones() {
+  var hay = met && !!vals(dorsal())[met];
+  $('bG').disabled = !met || ocupado;
+  $('bG').textContent = !met ? 'ELIJA UN METRAJE' : hay ? 'GUARDAR CORRECCIÓN · METRAJE ' + met : 'ANOTAR METRAJE ' + met;
+  $('bE').style.display = hay ? 'block' : 'none';
+  $('bE').textContent = 'ELIMINAR METRAJE ' + met;
+}
+function pintarTag() {
+  var p = persona(dorsal());
+  $('tag').textContent = 'DIRECTOR · CONTROL DE METRAJES · MANGA ' + D.manga + (p.s ? ' · ' + p.s + (p.b ? ' - ' + p.b : '') : '');
+}
+function todo() { pintarDeps(); pintarTag(); met = 0; cargar(); }
+
+function confirmar(accion) {
+  var d = dorsal(), m = met, antes = vals(d)[m] || null, ahora = accion === 'eliminar' ? null : capturas();
+  if (ahora && antes && ahora.join() === antes.join()) { msg('No ha cambiado nada.', 'err'); return; }
+  var p = persona(d);
+  var caja = function (cl, tit, v, vacio) {
+    return '<div class="' + cl + '"><small>' + tit + '</small>' + (v ? esc(txt(v)) + '<br><b>' + pzs(v) + ' piezas · ' + pts(v) + ' pts</b>' : vacio) + '</div>';
+  };
+  var titulo = accion === 'eliminar' ? '🗑️ Eliminar metraje ' + m : antes ? '✏️ Corregir metraje ' + m : '➕ Anotar metraje ' + m;
+  modal('<b>' + titulo + '</b><div style="color:#555;font-size:14px;margin-top:2px">' + esc(p.n) + ' · Manga ' + D.manga + '</div>' +
+    '<div class="cmp">' + caja('a', 'ANTES', antes, 'sin anotar') + caja(ahora ? 'h' : 'x', 'AHORA', ahora, '<b>metraje eliminado</b>') + '</div>' +
+    '<p style="font-size:13px;color:#555">Al deportista le llegará el antes, el ahora y sus puntos acumulados.</p>' +
+    '<button class="ob ' + (accion === 'eliminar' ? 'rojo' : 'verde') + '" id="bSi">' + (accion === 'eliminar' ? 'SÍ, ELIMINAR' : 'SÍ, GUARDAR') + '</button>' +
+    '<button class="ob gris" onclick="cerrar()">NO</button><div id="mErr" class="err" style="margin-top:8px;font-weight:bold"></div>');
+  $('bSi').onclick = function () {
+    ocupado = true; $('bSi').disabled = true; $('bSi').textContent = 'GUARDANDO…'; botones();
+    google.script.run
+      .withSuccessHandler(function (r) {
+        ocupado = false;
+        D.vals[d] = r.vals || {};
+        var mm = m;
+        pintarDeps(); met = mm; cargar();
+        modal('<b style="color:#2e7d32">✅ ' + (accion === 'eliminar' ? 'Metraje ' + mm + ' eliminado' : 'Metraje ' + mm + ' guardado') + '</b>' +
+              '<p>' + esc(p.n) + (r.acum != null ? '<br>Puntos acumulados de la manga: <b>' + r.acum + '</b>' : '') + '</p>' +
+              '<p style="font-size:13px;color:#555">Aviso enviado al deportista.</p><button class="ob verde" onclick="cerrar()">ACEPTAR</button>');
+      })
+      .withFailureHandler(function (e) {
+        ocupado = false; botones();
+        $('bSi').disabled = false; $('bSi').textContent = accion === 'eliminar' ? 'SÍ, ELIMINAR' : 'SÍ, GUARDAR';
+        $('mErr').textContent = /network|failed to fetch|timeout/i.test(String(e && e.message)) ? '📶 Sin cobertura. Vuelva a intentarlo.' : e.message;
+      })
+      .fonDirGuardar(CRED, { manga: D.manga, dorsal: d, metraje: m, accion: accion, cap: ahora || [], antes: antes });
+  };
+}
+
+function arrancar(manga) {
+  $('carga').style.display = 'flex';
+  google.script.run
+    .withSuccessHandler(function (r) {
+      $('carga').style.display = 'none';
+      D = r;
+      var sm = $('man');
+      sm.innerHTML = '';
+      (D.mangas.length ? D.mangas : [D.manga]).forEach(function (k) { sm.add(new Option('MANGA ' + k + (k === D.enCurso ? ' (en curso)' : ''), k)); });
+      sm.value = D.manga;
+      sm.style.display = D.mangas.length > 1 ? 'block' : 'none';
+      if (!D.deps.length) { $('tag').textContent = 'MANGA ' + D.manga; msg('No hay deportistas sorteados en esta manga.', 'err'); return; }
+      pintarBarcos(); todo();
+    })
+    .withFailureHandler(function (e) { $('carga').style.display = 'none'; $('tag').textContent = 'AVISO'; msg(e.message, 'err'); })
+    .fonDirDatos(CRED, manga || 0);
+}
+
+pintarTabla();
+$('man').onchange = function () { arrancar(Number($('man').value)); };
+$('emb').onchange = todo;
+$('dep').onchange = function () { pintarTag(); met = 0; cargar(); };
+$('bG').onclick = function () { if (met) confirmar('guardar'); };
+$('bE').onclick = function () { if (met) confirmar('eliminar'); };
+arrancar(0);
+</script>
+</body>
+</html>
+<!-- FIN DEL BLOQUE -->
