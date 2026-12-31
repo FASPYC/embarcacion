@@ -1,6 +1,6 @@
 // Guarda la app en el móvil para que se abra sin cobertura. Al cambiar algo, subir el número de versión.
 // El nombre empieza por "faspyc-director-" a propósito: la app de capturas, al actualizarse, borra todo lo demás de esta dirección.
-var P = 'faspyc-director-embdir-', V = P + '3';
+var P = 'faspyc-director-embdir-', V = P + '4';
 var F = ['./', 'index.html', 'menu.html', 'metrajes.html', 'peso.html', 'dc.html', 'nc.html', 'app.js', 'manifest.json', 'icono192.png', 'icono512.png'];
 function llenar() {
   return caches.open(V).then(function (c) {

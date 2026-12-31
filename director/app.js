@@ -79,11 +79,10 @@ function appCorre(bien, mal) {
     withFailureHandler: function (f) { return appCorre(bien, f); }
   };
   ['menuWebDatos', 'menuWebPulsar', 'enviarSorteoPes', 'pescadoresTelegram', 'sorteoProgEstado', 'sorteoProgramar', 'sorteoProgCancelar',
-   'dcDatos', 'dcCambiar', 'ncEstado', 'ncEjecutar', 'fonDirDatos', 'fonDirGuardar', 'corPesoDatos', 'corPesoGuardar',
-   'ctoWebLista', 'ctoWebElegir'].forEach(function (f) {
+   'dcDatos', 'dcCambiar', 'ncEstado', 'ncEjecutar', 'fonDirDatos', 'fonDirGuardar', 'corPesoDatos', 'corPesoGuardar'].forEach(function (f) {
     x[f] = function () {
       var o = [].slice.call(arguments, 1), bien2 = bien, mal2 = mal;
-      if (f === 'menuWebDatos' || f === 'menuWebPulsar' || f === 'ctoWebElegir') {
+      if (f === 'menuWebDatos' || f === 'menuWebPulsar') {
         // Con cada pulsación va cómo se veía la casilla: si ya había cambiado, el servidor no la toca
         if (f === 'menuWebPulsar' && APP_MENU) APP_MENU.grupos.forEach(function (g) {
           (g.filas || []).forEach(function (q) { if (q.k === o[0] && !q.tipo) o[1] = !!q.on; });
